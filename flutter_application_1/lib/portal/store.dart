@@ -44,6 +44,7 @@ Map<String, Object?> planToJson(StudyPlan p) => {
       'minutes': p.minutesPerDay,
       'days': p.daysPerWeek,
       'skipIntro': p.skippedIntro,
+      'gaps': [for (final t in p.gaps) t.name],
       'done': p.done,
     };
 
@@ -54,6 +55,7 @@ StudyPlan planFromJson(Map<String, dynamic> j) {
     minutesPerDay: j['minutes'] as int,
     daysPerWeek: j['days'] as int,
     skipIntro: j['skipIntro'] as bool,
+    gaps: [for (final t in (j['gaps'] as List?) ?? const []) Topic.values.byName(t as String)],
   );
   plan.done = (j['done'] as int).clamp(0, plan.sessions.length);
   return plan;

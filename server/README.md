@@ -38,6 +38,8 @@ Only the server talks to Supabase. The app never does, and no student data is st
 
 Grades: 6 to 9 are 6º–9º ano; 10, 11 and 12 are the 1ª, 2ª and 3ª série do Ensino Médio (the ENEM year). BNCC skills for Ensino Médio (codes like `EM13MAT101`) cover all three years, so store them with `grade` 11: the ±1 band then reaches students in the 1ª, 2ª and 3ª série.
 
+Which skills are sent for a request: every skill within one grade of the student. If none of those match the topic's keywords, the server also sends keyword matches from **earlier grades** (a review, e.g. fractions for a 9º ano student) and from **other official sources** in `curriculum.json` (any `source` that isn't `"BNCC"`, such as the ENEM reference framework), then lets Claude choose. A later grade's BNCC skill is never used. Plans citing a source other than the BNCC name it in their label. Add other sources the same way as BNCC skills, and record them in `docs/curriculum_licensing.md` first.
+
 Kyra's edits in **Table Editor → curriculum_items** reach the server within 5 minutes. Set `verified` to true only after checking the official source and its license. If the table is ever empty, the server uses the JSON file instead.
 
 Plans already in the cache are not regenerated when the curriculum changes. To refresh them, delete rows in `plan_cache`.
@@ -95,7 +97,11 @@ server/.venv/bin/python -m pytest server -q
 - Plans come back in a fixed JSON shape (structured output).
 - A plan that cites a curriculum code it wasn't given is rejected.
 - Step minutes are corrected to add up to the chosen time.
-- Each number answer is recomputed from its arithmetic expression. Wrong ones are dropped.
+- Each quick-check answer is recomputed from its arithmetic expression. Wrong ones are dropped.
+- Every calculation in the lesson steps comes back as a worked example with its own expression, and the server recomputes it too (added after Kyra's pilot review, `docs/pilot_quality_review.md`).
+- A second Claude call then reviews the plan for wrong math written in words, which arithmetic can't catch: false rules, a multiplier shown as the rate, a spreadsheet formula that doesn't fit its input, unsupported claims about the ENEM.
+- If either check finds a problem, Claude rewrites the plan once with the problems listed, and both checks run again. A plan that still fails is not shown or cached; the app offers the offline lesson. A new plan therefore costs about two Claude calls, and up to four when a fix is needed. Cached plans cost nothing.
+- Saved plans are keyed with `PLAN_VERSION`. Raising it makes the server ignore plans saved under older prompts and checks, without deleting them.
 - Server-side refusal fallbacks are on (`fallbacks: "default"`). If a safety check declines a request, the API retries it on a fallback model.
-- Every plan carries the label "Gerado por IA a partir da BNCC. Revise antes de usar." While `verified` is false, the app shows "texto ainda em revisão".
+- Every plan carries the label "Gerado e conferido por IA a partir da BNCC. Revise antes de usar." While `verified` is false, the app shows "texto ainda em revisão".
 - The app sends only topic, grade, minutes, audience and language. No names.

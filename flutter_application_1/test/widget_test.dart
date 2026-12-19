@@ -5,7 +5,7 @@ import 'package:flutter_application_1/main.dart';
 import 'package:flutter_application_1/safety_data.dart';
 import 'package:flutter_application_1/voice.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show Key;
+import 'package:material_ui/material_ui.dart' show Key, MaterialApp;
 
 SafetyAssistant _assistant() => SafetyAssistant(
       SafetyData.fromJsonString(File('assets/ssp_perus.json').readAsStringSync()),
@@ -66,10 +66,15 @@ void main() {
     expect(a, contains('190'));
   });
 
-  testWidgets('chat shows emergency banner and answers a tap', (tester) async {
+  testWidgets('student home has no Perus safety card', (tester) async {
     await tester.pumpWidget(SafetyApp(requireAccount: false, assistant: _assistant()));
-    await tester.ensureVisible(find.byKey(const Key('student-safety')));
-    await tester.tap(find.byKey(const Key('student-safety')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('student-safety')), findsNothing);
+    expect(find.text('Segurança em Perus'), findsNothing);
+  });
+
+  testWidgets('chat shows emergency banner and answers a tap', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: ChatScreen(assistant: _assistant())));
     await tester.pumpAndSettle();
     expect(find.textContaining('190'), findsWidgets);
     await tester.tap(find.text('Quantos roubos teve este ano?'));
@@ -79,10 +84,8 @@ void main() {
 
   testWidgets('voice controls appear and the mic fails soft', (tester) async {
     await tester.pumpWidget(
-      SafetyApp(requireAccount: false, assistant: _assistant(), voice: VoiceService()),
+      MaterialApp(home: ChatScreen(assistant: _assistant(), voice: VoiceService())),
     );
-    await tester.ensureVisible(find.byKey(const Key('student-safety')));
-    await tester.tap(find.byKey(const Key('student-safety')));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Falar'), findsOneWidget);
     await tester.tap(find.byTooltip('Falar'));

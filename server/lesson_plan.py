@@ -1,8 +1,12 @@
 """Lesson plans written by Claude, grounded in curated curriculum skills.
 
 Flow: check the request -> find matching curriculum items -> ask Claude for a
-plan in a fixed JSON shape -> check the plan (codes, minutes, math answers)
--> add sources and the "made by AI" label.
+plan in a fixed JSON shape -> check the plan (codes, minutes, every worked
+example and quick-check answer recomputed here) -> a second Claude call
+reviews the plan for wrong math rules the arithmetic can't catch -> if either
+check finds a problem, Claude rewrites the plan once with the problems listed,
+and it is checked again; a plan that still fails is not shown or cached ->
+add sources and the "made by AI" label.
 
 The Claude client is passed in, so tests use a fake one and cost nothing.
 """
@@ -28,9 +32,18 @@ MODEL = os.environ.get("LESSON_MODEL", "claude-opus-5-5")
 EFFORT = os.environ.get("LESSON_EFFORT", "medium")
 
 AI_LABEL = {
-    "pt": "Gerado por IA a partir da BNCC. Revise antes de usar.",
-    "en": "Made by AI from Brazil's national curriculum (BNCC). Review before teaching.",
+    "pt": "Gerado e conferido por IA a partir da BNCC. Revise antes de usar.",
+    "en": "Made and checked by AI from Brazil's national curriculum (BNCC). Review before teaching.",
 }
+# When a plan cites a source other than the BNCC.
+AI_LABEL_SOURCES = {
+    "pt": "Gerado e conferido por IA a partir de: {}. Revise antes de usar.",
+    "en": "Made and checked by AI from: {}. Review before teaching.",
+}
+
+# Bump when the prompt or the checks change, so plans saved by an older
+# version are not served again (they stay in the database, unused).
+PLAN_VERSION = 2
 
 # Topics the tool must not teach. It points to real services instead.
 SENSITIVE = {
@@ -99,7 +112,7 @@ class Request:
         return Request(topic, grade, minutes, audience, lang, materials, subject)
 
     def cache_key(self) -> str:
-        return json.dumps([self.subject, fold(self.topic), self.grade, self.minutes,
+        return json.dumps([PLAN_VERSION, self.subject, fold(self.topic), self.grade, self.minutes,
                            self.audience, self.lang, fold(self.materials)])
 
 
@@ -128,13 +141,29 @@ MAX_SKILLS = 80  # keeps each request small; raise if a band ever holds more
 def retrieve(req: Request, items: list[dict]) -> list[dict]:
     """Every skill in the subject within the grade band. Claude picks the ones
     that fit the topic; check_plan rejects any code not sent. Skills whose
-    keywords appear in the topic come first, then the closest grades."""
+    keywords appear in the topic come first, then the closest grades.
+
+    When nothing in the band matches the topic, two more places are searched,
+    keyword matches only: earlier grades (the student reviews a skill they
+    missed, e.g. fractions in 9º ano), then any other official source in the
+    curriculum file (e.g. the ENEM reference framework), at any grade."""
     words = set(re.findall(r"[a-z]+", fold(req.topic)))
-    band = [it for it in items
-            if fold(it["subject"]) == req.subject and abs(it["grade"] - req.grade) <= BAND]
-    band.sort(key=lambda it: (not (words & {fold(k) for k in it.get("keywords", [])}),
-                              abs(it["grade"] - req.grade), it["code"]))
-    return band[:MAX_SKILLS]
+
+    def matches(it: dict) -> bool:
+        return bool(words & {fold(k) for k in it.get("keywords", [])})
+
+    subject = [it for it in items if fold(it["subject"]) == req.subject]
+    band = [it for it in subject if abs(it["grade"] - req.grade) <= BAND]
+    band.sort(key=lambda it: (not matches(it), abs(it["grade"] - req.grade), it["code"]))
+    if any(matches(it) for it in band):
+        return band[:MAX_SKILLS]
+    earlier = sorted((it for it in subject
+                      if it["grade"] < req.grade - BAND and matches(it)),
+                     key=lambda it: (-it["grade"], it["code"]))
+    other = sorted((it for it in subject
+                    if it["grade"] > req.grade + BAND and it["source"] != "BNCC" and matches(it)),
+                   key=lambda it: (it["grade"], it["code"]))
+    return (earlier + other + band)[:MAX_SKILLS]
 
 
 # The fixed shape every plan comes back in (structured output).
@@ -159,6 +188,20 @@ PLAN_SCHEMA = {
             },
         },
         "home_activity": {"type": "string"},
+        "worked_examples": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "step": {"type": "integer"},
+                    "claim": {"type": "string"},
+                    "expression": {"type": "string"},
+                    "answer": {"type": "string"},
+                },
+                "required": ["step", "claim", "expression", "answer"],
+                "additionalProperties": False,
+            },
+        },
         "check_questions": {
             "type": "array",
             "items": {
@@ -173,7 +216,8 @@ PLAN_SCHEMA = {
             },
         },
     },
-    "required": ["covered", "title", "codes", "objective", "steps", "home_activity", "check_questions"],
+    "required": ["covered", "title", "codes", "objective", "steps", "home_activity",
+                 "worked_examples", "check_questions"],
     "additionalProperties": False,
 }
 
@@ -186,10 +230,15 @@ Who reads the plan:
 Rules:
 - Ground the plan only in the curriculum skills given inside <curriculum>. Choose the one to three skills that fit the topic best, and list only their codes in "codes".
 - If no skill in <curriculum> fits the topic, set "covered" to false, leave the other fields empty, and stop. Otherwise set "covered" to true.
+- A skill from a grade below <grade> is a review: say in "objective" that the lesson reviews something from an earlier year, without making the student feel behind.
 - Plain, warm, direct language. No jargon, no talking down. Short sentences.
 - Use cheap things found at home (paper, pencil, coins, price tags, kitchen items). Prices in reais (R$) with simple numbers.
 - Never use or ask for a child's name or any personal data.
 - 3 or 4 steps; their minutes must add up exactly to the total time.
+- Percentages: say once whether a percentage is written as a plain number (10) or as a percentage (10%), and keep that convention in every example, formula, homework and answer. In a spreadsheet, a cell showing 10% already holds 0.1: multiply by it directly (=B2*C2), never divide it by 100 again. Only a plain 10 is divided by 100.
+- Successive changes: show the starting value, each new base, the product of the multipliers (e.g. 1.1 x 0.9 = 0.99) and the net change (0.99 - 1 = -0.01, so -1%). A multiplier is not the rate. Check the net rate by applying it to the starting value. Never give a rule of thumb such as "the result is close to the rates used".
+- Use exact fraction equivalents (20% is exactly one fifth). Make no claims about how often something appears on the ENEM or any exam.
+- In "worked_examples", list every calculation whose result appears in the steps or the home activity: the step number (1-based), the sentence as written in the step, one arithmetic expression using only numbers, + - * / and parentheses, and its value as "answer". A percentage result is written as its number of percent: for a 1% drop, expression "(1.1 * 0.9 - 1) * 100", answer "-1%".
 - 3 check questions. For a question with a numeric answer, put in "expression" one arithmetic expression using only numbers, + - * / and parentheses whose value is the answer (for example "40 - 40 * 10 / 100"), and write that value in "answer". For a question without a numeric answer, leave "expression" empty.
 - You do not replace the teacher. If the topic needs a doctor, the police or emotional support, say so and point to SUS (192), 190 or CVV (188).
 - Write every field in the language given in <lang> (pt = Brazilian Portuguese, en = English)."""
@@ -215,16 +264,30 @@ def build_user_content(req: Request, skills: list[dict]) -> list[dict]:
     ]
 
 
-def call_claude(client: anthropic.Anthropic, req: Request, skills: list[dict]) -> dict:
+def call_claude(client: anthropic.Anthropic, req: Request, skills: list[dict],
+                draft: dict | None = None, problems: list[str] | None = None) -> dict:
+    """Write a plan. With a draft and problems, rewrite that draft to fix them.
+    The rewrite is a new single-turn request, so nothing earlier is replayed."""
+    content = build_user_content(req, skills)
+    if draft is not None:
+        content.append({"type": "text", "text": (
+            "<previous_draft>\n" + json.dumps(draft, ensure_ascii=False) + "\n</previous_draft>\n"
+            "<problems>\n" + "\n".join(f"- {p}" for p in problems or []) + "\n</problems>\n"
+            "A checker found these problems in the previous draft. Write the whole plan again, "
+            "fixing every problem and keeping everything else that was right.")})
+    return _ask(client, SYSTEM, content, PLAN_SCHEMA)
+
+
+def _ask(client: anthropic.Anthropic, system: str, content: list[dict], schema: dict) -> dict:
     response = client.beta.messages.create(
         model=MODEL,
         max_tokens=16000,
         betas=["server-side-fallback-2026-07-01"],
         fallbacks="default",  # if a safety check declines, retry on a fallback model
         thinking={"type": "adaptive"},
-        output_config={"effort": EFFORT, "format": {"type": "json_schema", "schema": PLAN_SCHEMA}},
-        system=SYSTEM,
-        messages=[{"role": "user", "content": build_user_content(req, skills)}],
+        output_config={"effort": EFFORT, "format": {"type": "json_schema", "schema": schema}},
+        system=system,
+        messages=[{"role": "user", "content": content}],
     )
     if response.stop_reason == "refusal":
         raise PlanError(422, "refused", "The AI declined this topic.")
@@ -237,6 +300,54 @@ def call_claude(client: anthropic.Anthropic, req: Request, skills: list[dict]) -
         return json.loads(text)
     except json.JSONDecodeError:
         raise PlanError(502, "bad_json", "The AI returned an unreadable plan.")
+
+
+# --- Second opinion -----------------------------------------------------------
+
+REVIEW_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "problems": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "where": {"type": "string"},
+                    "problem": {"type": "string"},
+                    "fix": {"type": "string"},
+                },
+                "required": ["where", "problem", "fix"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "required": ["problems"],
+    "additionalProperties": False,
+}
+
+REVIEW_SYSTEM = """You check short math lesson plans for Brazilian students (6º ano to 3ª série do Ensino Médio) before anyone sees them. A student or a parent with little schooling will trust every sentence, so a wrong rule does real harm.
+
+Read every step, the home activity, the worked examples and the quick-check questions. Report only real problems:
+- a wrong calculation or a wrong answer;
+- a false or unreliable rule, even when the numbers shown happen to work (for example "the result is close to the rates used", or "20% is a bit more than one fifth");
+- a multiplier presented as the rate (0.99 is the factor; the change is -1%);
+- a percentage convention used inconsistently, or a spreadsheet formula that gives the wrong value for the input described (a cell showing 10% holds 0.1, so =B2*C2/100 is wrong for it);
+- a claim the plan cannot support, such as how often a topic appears on the ENEM;
+- an answer key that disagrees with its own question.
+
+Do not report style, length or wording preferences. For each problem, say where it is, what is wrong, and the corrected sentence. If there are no problems, return an empty list."""
+
+
+def review_plan(client: anthropic.Anthropic, req: Request, plan: dict) -> list[str]:
+    """A second Claude call that looks for wrong math the arithmetic check can't
+    see (rules and claims written in words). Returns the problems found."""
+    shown = {k: plan.get(k) for k in
+             ("title", "objective", "steps", "home_activity", "worked_examples", "check_questions")}
+    content = [{"type": "text", "text": (
+        f"<grade>{req.grade}</grade>\n<audience>{req.audience}</audience>\n<lang>{req.lang}</lang>\n"
+        f"<plan>\n{json.dumps(shown, ensure_ascii=False, indent=1)}\n</plan>")}]
+    found = _ask(client, REVIEW_SYSTEM, content, REVIEW_SCHEMA)
+    return [f"{p['where']}: {p['problem']} Fix: {p['fix']}" for p in found.get("problems", [])]
 
 
 # --- Checks on the plan ------------------------------------------------------
@@ -301,6 +412,19 @@ def fit_minutes(steps: list[dict], total: int) -> None:
     steps[-1]["minutes"] = max(1, total - sum(s["minutes"] for s in steps[:-1]))
 
 
+def wrong_examples(plan: dict) -> list[str]:
+    """Worked examples whose stated answer is not what their expression gives."""
+    problems = []
+    for ex in plan.get("worked_examples", []):
+        expr = ex["expression"].strip()
+        want, got = safe_eval(expr), number_in(ex["answer"])
+        if want is None or got is None or abs(want - got) > 0.005:
+            shown = "cannot be computed" if want is None else f"equals {round(want, 4):g}"
+            problems.append(f'Step {ex["step"]}: "{ex["claim"]}" says {ex["answer"]}, '
+                            f'but {expr} {shown}.')
+    return problems
+
+
 def check_plan(plan: dict, req: Request, skills: list[dict]) -> dict:
     if not plan.get("covered"):
         raise PlanError(422, "topic_not_covered",
@@ -341,11 +465,25 @@ def make_plan(client, body: dict, items: list[dict] | None = None) -> dict:
         raise PlanError(422, "topic_not_covered",
                         "We don't have curriculum skills for this subject and grade yet.")
     plan = check_plan(call_claude(client, req, skills), req, skills)
+    problems = wrong_examples(plan) or review_plan(client, req, plan)
+    rounds = 0
+    if problems:
+        rounds = 1
+        draft = {k: v for k, v in plan.items() if k != "dropped_questions"}
+        plan = check_plan(call_claude(client, req, skills, draft, problems), req, skills)
+        problems = wrong_examples(plan) or review_plan(client, req, plan)
+        if problems:
+            raise PlanError(502, "math_error",
+                            "The plan still had math problems after one fix: " + " | ".join(problems))
     cited = [s for s in skills if s["code"] in plan["codes"]]
     plan["sources"] = [{"code": s["code"], "source": s["source"], "year": s["year"],
                         "url": s["url"], "text": s["text"]} for s in cited]
     plan["sources_verified"] = all(s["verified"] for s in cited)
-    plan["label"] = AI_LABEL[req.lang]
+    names = sorted({s["source"] for s in cited})
+    plan["label"] = (AI_LABEL[req.lang] if names == ["BNCC"]
+                     else AI_LABEL_SOURCES[req.lang].format(", ".join(names)))
     plan["minutes"] = req.minutes
+    plan["fix_rounds"] = rounds
     plan.pop("covered", None)
+    plan.pop("worked_examples", None)
     return plan
