@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app_scope.dart';
 import 'assistant.dart';
 import 'practice.dart';
+import 'portal/account.dart';
 import 'portal/store.dart';
 import 'portal/student.dart';
 import 'portal/ui.dart';
@@ -24,7 +25,13 @@ Future<void> main() async {
 }
 
 class SafetyApp extends StatelessWidget {
-  SafetyApp({super.key, required this.assistant, this.voice, this.maker, Progress? progress})
+  SafetyApp(
+      {super.key,
+      required this.assistant,
+      this.voice,
+      this.maker,
+      this.requireAccount = true,
+      Progress? progress})
       : progress = progress ?? Progress();
 
   final SafetyAssistant assistant;
@@ -34,6 +41,9 @@ class SafetyApp extends StatelessWidget {
 
   /// Seeded in tests so questions are predictable.
   final QuestionMaker? maker;
+
+  /// Opens on sign-up or sign-in first. Tests that skip it pass false.
+  final bool requireAccount;
 
   /// Practice progress, loaded from this device at startup.
   final Progress progress;
@@ -58,8 +68,8 @@ class SafetyApp extends StatelessWidget {
           builder: (context, en, _) => Captions(english: en, child: child!),
         ),
       ),
-      // The app opens on the student portal (Figma design).
-      home: const PortalScope(child: StudentHome()),
+      // Sign-up on first open, sign-in after; then the student or parent home.
+      home: PortalScope(child: requireAccount ? const AccountGate() : const StudentHome()),
     );
   }
 }

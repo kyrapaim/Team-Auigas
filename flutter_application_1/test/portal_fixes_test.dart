@@ -36,7 +36,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final progress = await tester.runAsync(loadPracticeProgress) as Progress;
     final expected = QuestionMaker(Random(7)).session();
-    await tester.pumpWidget(SafetyApp(
+    await tester.pumpWidget(SafetyApp(requireAccount: false, 
         assistant: _assistant(), maker: QuestionMaker(Random(7)), progress: progress));
 
     // Portal home -> "Praticar agora" -> Começar: the page must use the
@@ -61,7 +61,7 @@ void main() {
   testWidgets('pinned buttons stay above messages and the keyboard', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     final expected = QuestionMaker(Random(3)).session();
-    await tester.pumpWidget(SafetyApp(assistant: _assistant(), maker: QuestionMaker(Random(3))));
+    await tester.pumpWidget(SafetyApp(requireAccount: false, assistant: _assistant(), maker: QuestionMaker(Random(3))));
     await tester.tap(find.byKey(const Key('student-build')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('start-practice')));

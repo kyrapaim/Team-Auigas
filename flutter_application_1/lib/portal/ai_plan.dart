@@ -36,12 +36,20 @@ const lessonTopics = [
   LessonTopic('Medidas', 'Measurement'),
 ];
 
-const lessonGrades = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+/// Augustos covers 6º ano to the 3ª série do Ensino Médio (the ENEM year).
+/// Grades 10–12 are the 1ª, 2ª and 3ª série do Ensino Médio.
+const lessonGrades = [6, 7, 8, 9, 10, 11, 12];
 
 String gradeLabel(int g, bool english) {
-  if (!english) return '$gº ano';
+  if (!english) return g <= 9 ? '$gº ano' : '${g - 9}ª série do Ensino Médio';
   final suffix = switch (g) { 1 => 'st', 2 => 'nd', 3 => 'rd', _ => 'th' };
   return '$g$suffix grade';
+}
+
+/// Short chip label: 6º … 9º, then 1ª EM … 3ª EM (6th … 12th in English).
+String gradeChip(int g, bool english) {
+  if (english) return gradeLabel(g, true).split(' ').first;
+  return g <= 9 ? '$gº' : '${g - 9}ª EM';
 }
 
 /// Usual age band for a school year in Brazil (1º ano starts at about 6).
@@ -154,10 +162,14 @@ class AiLesson extends StatefulWidget {
     required this.minutes,
     this.grade = 7,
     this.topic = const LessonTopic('Porcentagens', 'Percentages'),
+    this.audience = 'parent',
     this.load,
   });
   final int minutes, grade;
   final LessonTopic topic;
+
+  /// 'parent' (teach at home) or 'student' (study alone).
+  final String audience;
 
   /// For tests: replaces the network call.
   final Future<AiPlan> Function(bool english)? load;
@@ -177,6 +189,7 @@ class _AiLessonState extends State<AiLesson> {
             topic: widget.topic.pt.toLowerCase(),
             grade: widget.grade,
             minutes: widget.minutes,
+            audience: widget.audience,
             english: en))(context.en);
   }
 

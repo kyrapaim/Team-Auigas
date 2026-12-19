@@ -105,9 +105,10 @@ void main() {
     await tester.pumpWidget(app(const PlanLesson()));
     await tester.tap(find.byKey(const Key('plan-grade')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('5º'));
+    expect(find.text('5º'), findsNothing); // the app starts at 6º ano
+    await tester.tap(find.text('8º'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('7–10 anos · 5º ano'), findsOneWidget);
+    expect(find.textContaining('11–13 anos · 8º ano'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('plan-topic')));
     await tester.pumpAndSettle();
@@ -121,7 +122,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400)); // page transition
     final screen = tester.widget<AiLesson>(find.byType(AiLesson));
-    expect(screen.grade, 5);
+    expect(screen.grade, 8);
     expect(screen.topic.pt, 'Frações');
   });
 
@@ -141,12 +142,12 @@ void main() {
     await phone(tester);
     await tester.pumpWidget(app(AiLesson(
         minutes: 15,
-        grade: 5,
+        grade: 6,
         topic: const LessonTopic('Frações', 'Fractions'),
         load: (_) async => throw AiPlanError('topic_not_covered', ''))));
     await tester.pumpAndSettle();
     expect(find.text('Ainda não temos esse tema.'), findsOneWidget);
-    expect(find.textContaining('"Frações" ainda não está na nossa lista da BNCC para o 5º ano'),
+    expect(find.textContaining('"Frações" ainda não está na nossa lista da BNCC para o 6º ano'),
         findsOneWidget);
     expect(find.byKey(const Key('ai-back')), findsOneWidget);
     expect(find.text('Ver a aula offline de porcentagens'), findsOneWidget);
@@ -156,6 +157,19 @@ void main() {
     expect(gradeLabel(1, true), '1st grade');
     expect(gradeLabel(3, true), '3rd grade');
     expect(gradeLabel(7, false), '7º ano');
-    expect([1, 2, 5, 6, 8, 9].map(ageBand), ['4–6', '7–10', '7–10', '11–13', '11–13', '14–17']);
+    expect(gradeLabel(12, false), '3ª série do Ensino Médio');
+    expect(gradeLabel(12, true), '12th grade');
+    expect([6, 9, 10, 12].map((g) => gradeChip(g, false)), ['6º', '9º', '1ª EM', '3ª EM']);
+    expect([6, 8, 9, 12].map(ageBand), ['11–13', '11–13', '14–17', '14–17']);
+  });
+
+  testWidgets('grades go up to the 3ª série do Ensino Médio', (tester) async {
+    await phone(tester);
+    await tester.pumpWidget(app(const PlanLesson()));
+    await tester.tap(find.byKey(const Key('plan-grade')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('3ª EM'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('14–17 anos · 3ª série do Ensino Médio'), findsOneWidget);
   });
 }

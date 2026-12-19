@@ -3,21 +3,118 @@
 // Figma section "Subject check-ins" (node 37:2).
 import 'package:material_ui/material_ui.dart';
 
+import 'account.dart';
+import 'ai_plan.dart';
 import 'lessons.dart';
 import 'plan.dart';
 import 'ui.dart';
 
-enum Topic { fractions, percentages, offers }
+/// Skill areas. The first three came first; keep their names, saved data uses them.
+enum Topic { fractions, percentages, offers, numbers, algebra, geometry, data }
 
 enum Confidence { guessed, somewhat, very }
 
 class CheckinItem {
-  const CheckinItem(this.topic, this.askPt, this.askEn, this.options, this.answer);
+  const CheckinItem(this.topic, this.askPt, this.askEn, this.options, this.answer,
+      {this.source = ''});
   final Topic topic;
   final String askPt, askEn;
   final List<String> options;
   final int answer;
+
+  /// What the question is based on: a BNCC skill code or unit, or an ENEM
+  /// competency. The questions are our own words, not official items.
+  final String source;
 }
+
+String topicName(BuildContext context, Topic t) => switch (t) {
+      Topic.fractions => context.tr('Frações e proporção', 'Fractions and ratios'),
+      Topic.percentages => context.tr('Porcentagens', 'Percentages'),
+      Topic.offers => context.tr('Comparar ofertas', 'Comparing offers'),
+      Topic.numbers => context.tr('Números e operações', 'Numbers and operations'),
+      Topic.algebra => context.tr('Álgebra e equações', 'Algebra and equations'),
+      Topic.geometry => context.tr('Geometria e medidas', 'Geometry and measures'),
+      Topic.data => context.tr('Estatística e probabilidade', 'Statistics and probability'),
+    };
+
+// Sources (official, checked by the team; skill codes and competency numbers
+// still marked "em revisão" until Kyra verifies them against the documents):
+// - BNCC, Base Nacional Comum Curricular, MEC (Ensino Fundamental 2017,
+//   Ensino Médio 2018): https://basenacionalcomum.mec.gov.br/
+// - Matriz de Referência do ENEM, Matemática e suas Tecnologias, INEP.
+const _bnccUnit = 'BNCC · unidade';
+
+/// 6º–7º ano. Uses the two BNCC skills already in the lesson server's data.
+const diagnostic67 = [
+  CheckinItem(Topic.percentages, 'Quanto é 10% de R\$ 40?', 'What is 10% of R\$40?',
+      ['R\$ 2', 'R\$ 4', 'R\$ 10'], 1,
+      source: 'BNCC EF06MA13'),
+  CheckinItem(Topic.fractions, 'Qual fração é a maior?', 'Which fraction is the largest?',
+      ['1/4', '1/3', '1/2'], 2,
+      source: '$_bnccUnit Números · 6º ano'),
+  CheckinItem(Topic.percentages, 'Uma camiseta de R\$ 50 tem 20% de desconto. Quanto fica?',
+      'A R\$50 T-shirt is 20% off. What does it cost?', ['R\$ 30', 'R\$ 40', 'R\$ 45'], 1,
+      source: 'BNCC EF07MA02'),
+  CheckinItem(Topic.algebra, 'Se x + 7 = 15, quanto vale x?', 'If x + 7 = 15, what is x?',
+      ['7', '8', '22'], 1,
+      source: '$_bnccUnit Álgebra · 7º ano'),
+  CheckinItem(Topic.geometry, 'Qual é o perímetro de um retângulo de 5 cm por 3 cm?',
+      'What is the perimeter of a 5 cm by 3 cm rectangle?', ['8 cm', '15 cm', '16 cm'], 2,
+      source: '$_bnccUnit Grandezas e medidas'),
+  CheckinItem(Topic.data, 'Qual é a média de 4, 6 e 8?', 'What is the mean of 4, 6 and 8?',
+      ['5', '6', '18'], 1,
+      source: '$_bnccUnit Probabilidade e estatística'),
+];
+
+/// 8º–9º ano.
+const diagnostic89 = [
+  CheckinItem(Topic.percentages, 'Um produto de R\$ 80 aumentou 25%. Qual o novo preço?',
+      'An R\$80 item went up 25%. What is the new price?', ['R\$ 90', 'R\$ 100', 'R\$ 105'], 1,
+      source: 'BNCC EF07MA02 · revisão'),
+  CheckinItem(Topic.numbers, 'Quanto é 2³?', 'What is 2³?', ['6', '8', '9'], 1,
+      source: '$_bnccUnit Números · 8º ano'),
+  CheckinItem(Topic.algebra, 'Se 3x − 5 = 10, quanto vale x?', 'If 3x − 5 = 10, what is x?',
+      ['3', '5', '15'], 1,
+      source: '$_bnccUnit Álgebra · 8º ano'),
+  CheckinItem(Topic.geometry, 'Qual é a área de um triângulo com base 10 cm e altura 6 cm?',
+      'What is the area of a triangle with base 10 cm and height 6 cm?',
+      ['16 cm²', '30 cm²', '60 cm²'], 1,
+      source: '$_bnccUnit Grandezas e medidas'),
+  CheckinItem(Topic.data, 'Num dado comum, qual a chance de sair número par?',
+      'On a normal die, what is the chance of an even number?', ['1/6', '1/3', '1/2'], 2,
+      source: '$_bnccUnit Probabilidade e estatística'),
+  CheckinItem(Topic.fractions, 'Com 2 xícaras de farinha saem 6 pães. Quantas xícaras para 9 pães?',
+      '2 cups of flour make 6 rolls. How many cups for 9 rolls?', ['3', '4', '5'], 0,
+      source: '$_bnccUnit Números · proporcionalidade'),
+];
+
+/// 1ª–3ª série do Ensino Médio, in the style of ENEM questions.
+const diagnosticEM = [
+  CheckinItem(Topic.percentages, 'Uma conta de luz de R\$ 120 subiu 15%. Qual o novo valor?',
+      'A R\$120 power bill went up 15%. What is the new amount?',
+      ['R\$ 135', 'R\$ 138', 'R\$ 150'], 1,
+      source: 'ENEM Matriz · Matemática · variação de grandezas'),
+  CheckinItem(Topic.algebra, 'Um táxi cobra R\$ 5 fixos mais R\$ 2 por km. Quanto custa uma corrida de 8 km?',
+      'A taxi charges R\$5 plus R\$2 per km. How much is an 8 km ride?',
+      ['R\$ 16', 'R\$ 21', 'R\$ 40'], 1,
+      source: 'ENEM Matriz · Matemática · álgebra'),
+  CheckinItem(Topic.geometry, 'Uma caixa-d’água em forma de cubo tem 2 m de lado. Qual é o volume?',
+      'A cube-shaped water tank has 2 m sides. What is its volume?', ['6 m³', '8 m³', '12 m³'], 1,
+      source: 'ENEM Matriz · Matemática · grandezas e medidas'),
+  CheckinItem(Topic.numbers, 'Num mapa na escala 1:100.000, 3 cm valem quantos km na realidade?',
+      'On a 1:100,000 map, 3 cm is how many km in real life?', ['0,3 km', '3 km', '30 km'], 1,
+      source: 'ENEM Matriz · Matemática · grandezas e medidas'),
+  CheckinItem(Topic.data, 'Notas: 5, 7, 7 e 9. Qual é a mediana?', 'Scores: 5, 7, 7 and 9. What is the median?',
+      ['6', '7', '8'], 1,
+      source: 'ENEM Matriz · Matemática · estatística'),
+  CheckinItem(Topic.data, 'Uma urna tem 3 bolas azuis e 2 vermelhas. Qual a chance de tirar azul?',
+      'A bag has 3 blue and 2 red balls. What is the chance of blue?', ['2/5', '3/5', '3/2'], 1,
+      source: 'ENEM Matriz · Matemática · probabilidade'),
+];
+
+/// The diagnostic for a grade (6–12).
+List<CheckinItem> diagnosticFor(int grade) =>
+    grade <= 7 ? diagnostic67 : (grade <= 9 ? diagnostic89 : diagnosticEM);
 
 /// Math check-in. The first question is the one in the design.
 const mathCheckin = [
@@ -44,7 +141,10 @@ class CheckinAnswer {
 }
 
 class CheckinStart extends StatefulWidget {
-  const CheckinStart({super.key});
+  const CheckinStart({super.key, this.kid});
+
+  /// Which of the parent's children takes it; null for the signed-in student.
+  final int? kid;
 
   @override
   State<CheckinStart> createState() => _CheckinStartState();
@@ -52,6 +152,23 @@ class CheckinStart extends StatefulWidget {
 
 class _CheckinStartState extends State<CheckinStart> {
   int subject = 0;
+  bool pickGrade = false;
+  late int grade = widget.kid != null
+      ? account.value!.kids[widget.kid!].grade
+      : currentGrade();
+
+  void _setGrade(int g) => setState(() {
+        grade = g;
+        pickGrade = false;
+        final a = account.value;
+        if (a == null) return;
+        if (widget.kid != null) {
+          a.kids[widget.kid!].grade = g;
+        } else if (a.role == Role.student) {
+          a.grade = g;
+        }
+        account.changed();
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -77,7 +194,7 @@ class _CheckinStartState extends State<CheckinStart> {
                     'In this version, only Math has a check-in.');
                 return;
               }
-              pushPortal(context, const CheckinQuestion());
+              pushPortal(context, CheckinQuestion(grade: grade, kid: widget.kid));
             }),
         PButton(context.tr('Ir direto para as trilhas', 'Go straight to roadmaps'),
             icon: Ic.bookMint,
@@ -95,12 +212,25 @@ class _CheckinStartState extends State<CheckinStart> {
           eagleSize: 87,
           titleSize: 26,
         ),
-        LevelRow(
-          label: context.tr('Nível', 'Level'),
-          value: context.tr('7º ano · Fundamental', '7th grade · Middle school'),
-          padding: 10,
-          radius: 12,
+        Tap(
+          key: const Key('checkin-grade'),
+          label: context.tr('Mudar a série', 'Change grade'),
+          onTap: () => setState(() => pickGrade = !pickGrade),
+          child: LevelRow(
+            label: context.tr('Série', 'Grade'),
+            value: gradeLabel(grade, context.en),
+            padding: 10,
+            radius: 12,
+          ),
         ),
+        if (pickGrade)
+          ChipRow<int>(
+            gap: 6,
+            options: lessonGrades,
+            value: grade,
+            label: (g) => gradeChip(g, context.en),
+            onChanged: _setGrade,
+          ),
         Gap(6, [
           SectionTitle(context.tr('Escolha a matéria', 'Choose a subject')),
           for (var i = 0; i < subjects.length; i++)
@@ -113,8 +243,8 @@ class _CheckinStartState extends State<CheckinStart> {
             ),
         ]),
         Note(
-            context.tr('5 questões rápidas, cerca de 5 min, sem cronômetro. Você pode pular qualquer questão.',
-                '5 quick questions, about 5 min, no timer. You can skip any question.'),
+            context.tr('${diagnosticFor(grade).length} questões rápidas, cerca de 5 min, sem cronômetro. Você pode pular qualquer questão. Baseado na BNCC e na Matriz do ENEM.',
+                '${diagnosticFor(grade).length} quick questions, about 5 min, no timer. You can skip any question. Based on the BNCC and the ENEM framework.'),
             icon: Ic.clockNote,
             weight: md),
       ],
@@ -123,8 +253,14 @@ class _CheckinStartState extends State<CheckinStart> {
 }
 
 class CheckinQuestion extends StatefulWidget {
-  const CheckinQuestion({super.key, this.items = mathCheckin});
-  final List<CheckinItem> items;
+  const CheckinQuestion({super.key, this.custom, this.grade = 7, this.kid});
+
+  /// Overrides the grade's diagnostic (tests).
+  final List<CheckinItem>? custom;
+  final int grade;
+  final int? kid;
+
+  List<CheckinItem> get items => custom ?? diagnosticFor(grade);
 
   @override
   State<CheckinQuestion> createState() => _CheckinQuestionState();
@@ -148,10 +284,18 @@ class _CheckinQuestionState extends State<CheckinQuestion> {
         ? const CheckinAnswer()
         : CheckinAnswer(choice: choice, confidence: confidence));
     if (answers.length == widget.items.length) {
-      lastCheckin.value = summarize(widget.items, answers);
+      final summary = summarize(widget.items, answers);
+      final a = account.value;
+      if (widget.kid != null && a != null) {
+        a.kids[widget.kid!].results = summary;
+        account.changed();
+      } else {
+        lastCheckin.value = summary;
+      }
       Navigator.of(context).pushReplacement(MaterialPageRoute(
           builder: (_) => PortalScope(
-              child: CheckinResults(items: widget.items, answers: List.of(answers)))));
+              child: CheckinResults(
+                  items: widget.items, answers: List.of(answers), grade: widget.grade))));
       return;
     }
     setState(() {
@@ -159,12 +303,6 @@ class _CheckinQuestionState extends State<CheckinQuestion> {
       confidence = null;
     });
   }
-
-  String _topic(Topic t) => switch (t) {
-        Topic.fractions => context.tr('FRAÇÕES', 'FRACTIONS'),
-        Topic.percentages => context.tr('PORCENTAGENS', 'PERCENTAGES'),
-        Topic.offers => context.tr('COMPARAR OFERTAS', 'COMPARING OFFERS'),
-      };
 
   @override
   Widget build(BuildContext context) {
@@ -207,7 +345,7 @@ class _CheckinQuestionState extends State<CheckinQuestion> {
               child: Text(
                   context.tr('Questão ${index + 1} de $total', 'Question ${index + 1} of $total'),
                   style: ts(12, 16, b, p.accentText))),
-          Text(context.tr('7º ano', '7th grade'), style: ts(11, 15, b, p.accentText)),
+          Text(gradeLabel(widget.grade, context.en), style: ts(11, 15, b, p.accentText)),
         ]),
         Segments(total: total, done: index + 1),
         Container(
@@ -215,8 +353,11 @@ class _CheckinQuestionState extends State<CheckinQuestion> {
           decoration: BoxDecoration(
               color: p.accentSoft, borderRadius: BorderRadius.circular(15)),
           child: Gap(5, [
-            Text(_topic(item.topic), style: ts(9, 12, xb, p.accentText)),
+            Text(topicName(context, item.topic).toUpperCase(), style: ts(9, 12, xb, p.accentText)),
             Text(context.tr(item.askPt, item.askEn), style: ts(19, 25, xb, p.text)),
+            if (item.source.isNotEmpty)
+              Text(context.tr('Base: ${item.source}', 'Based on: ${item.source}'),
+                  key: const Key('checkin-source'), style: ts(10, 13, md, p.muted)),
           ]),
         ),
         Gap(6, [
@@ -298,15 +439,33 @@ List<TopicResult> summarize(List<CheckinItem> items, List<CheckinAnswer> answers
   return byTopic.values.where((r) => r.asked > 0).toList();
 }
 
+/// Areas where every answered question was right, and areas with a miss.
+/// Areas the student skipped entirely are in neither list.
+({List<TopicResult> strong, List<TopicResult> help}) strengths(List<TopicResult> results) => (
+      strong: [for (final r in results) if (!r.skippedAll && r.right == r.answered) r],
+      help: [for (final r in results) if (!r.skippedAll && r.right < r.answered) r],
+    );
+
+/// The AI lesson topic for an area, when the lesson server covers one.
+LessonTopic? lessonTopicFor(Topic t) => switch (t) {
+      Topic.fractions => const LessonTopic('Frações', 'Fractions'),
+      Topic.algebra => const LessonTopic('Equações', 'Equations'),
+      Topic.geometry => const LessonTopic('Área e perímetro', 'Area and perimeter'),
+      _ => null,
+    };
+
 class CheckinResults extends StatelessWidget {
-  const CheckinResults({super.key, required this.items, required this.answers});
+  const CheckinResults({super.key, required this.items, required this.answers, this.grade = 7});
   final List<CheckinItem> items;
   final List<CheckinAnswer> answers;
+  final int grade;
 
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
     final results = summarize(items, answers);
+    final split = strengths(results);
+    final skippedAreas = [for (final r in results) if (r.skippedAll) r];
     final answered = answers.where((a) => a.choice != null).length;
     final right = [
       for (var i = 0; i < answers.length; i++)
@@ -314,11 +473,6 @@ class CheckinResults extends StatelessWidget {
     ].length;
     final skipped = answers.length - answered;
 
-    String name(Topic t) => switch (t) {
-          Topic.fractions => context.tr('Frações simples', 'Simple fractions'),
-          Topic.percentages => context.tr('Porcentagens', 'Percentages'),
-          Topic.offers => context.tr('Comparar ofertas', 'Comparing offers'),
-        };
     String feeling(TopicResult r) {
       if (r.confidences.isEmpty) return context.tr('sem resposta de confiança.', 'no confidence given.');
       if (r.confidences.length > 1) return context.tr('confiança variou.', 'confidence varied.');
@@ -359,13 +513,32 @@ class CheckinResults extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name(r.topic), style: ts(12, 16, b, p.text)),
+              Text(topicName(context, r.topic), style: ts(12, 16, b, p.text)),
               const SizedBox(height: 2),
               Text(line, style: ts(10, 13, md, p.muted)),
             ]),
           ),
         ]),
       );
+    }
+
+    // Suggest the first area that needs help; else percentages.
+    final focus = split.help.isNotEmpty
+        ? split.help.first.topic
+        : (skippedAreas.isNotEmpty ? skippedAreas.first.topic : Topic.percentages);
+    final aiTopic = lessonTopicFor(focus);
+    final String suggestion;
+    final Widget lesson;
+    if (focus == Topic.percentages || focus == Topic.offers) {
+      suggestion = context.tr('Descontos e preços · 15 min', 'Discounts and prices · 15 min');
+      lesson = const DiscountLesson();
+    } else if (aiTopic != null && lessonServer.isNotEmpty) {
+      suggestion = context.tr('Aula com IA: ${aiTopic.pt} · 15 min', 'AI lesson: ${aiTopic.en} · 15 min');
+      lesson = AiLesson(minutes: 15, grade: grade, topic: aiTopic, audience: 'student');
+    } else {
+      suggestion = context.tr('Sua trilha: ${topicName(context, focus)}',
+          'Your trail: ${topicName(context, focus)}');
+      lesson = const MathRoadmap();
     }
 
     return PortalPage(
@@ -376,8 +549,9 @@ class CheckinResults extends StatelessWidget {
             key: const Key('checkin-lesson'),
             icon: Ic.arrow,
             vertical: 11,
-            onTap: () => pushPortal(context, const DiscountLesson())),
-        PButton(context.tr('Ver trilha completa', 'View full roadmap'),
+            onTap: () => pushPortal(context, lesson)),
+        PButton(context.tr('Ver minha trilha', 'View my trail'),
+            key: const Key('checkin-trail'),
             icon: Ic.bookMint,
             primary: false,
             vertical: 11,
@@ -404,23 +578,38 @@ class CheckinResults extends StatelessWidget {
                       : context.tr('Questões puladas', 'Questions skipped'),
                   padding: const EdgeInsets.all(9))),
         ]),
-        Gap(6, [
-          SectionTitle(context.tr('O que suas respostas mostram', 'What your answers show')),
-          for (final r in results) row(r),
-        ]),
+        if (split.strong.isNotEmpty)
+          Gap(6, [
+            SectionTitle(context.tr('Onde você está forte', 'Where you are strong')),
+            for (final r in split.strong) row(r),
+          ]),
+        if (split.help.isNotEmpty)
+          Gap(6, [
+            SectionTitle(context.tr('Onde precisa de ajuda', 'Where you need help')),
+            for (final r in split.help) row(r),
+          ]),
+        if (skippedAreas.isNotEmpty)
+          Gap(6, [
+            SectionTitle(context.tr('Ainda sem indicação', 'Not enough evidence yet')),
+            for (final r in skippedAreas) row(r),
+          ]),
         InfoCard(
           eyebrow: context.tr('AULA SUGERIDA', 'SUGGESTED NEXT LESSON'),
           padding: 11,
           radius: 14,
           children: [
-            Text(context.tr('Descontos e preços · 15 min', 'Discounts and prices · 15 min'),
-                style: ts(15, 20, xb, p.text)),
+            Text(suggestion, style: ts(15, 20, xb, p.text)),
             Text(
-                context.tr('Comece com um exemplo guiado e depois tente calcular um desconto sem ajuda.',
-                    'Start with a worked example, then calculate a discount on your own.'),
+                context.tr('Comece com um exemplo guiado e depois tente sozinho.',
+                    'Start with a worked example, then try on your own.'),
                 style: ts(11, 15, md, p.muted)),
           ],
         ),
+        Note(
+            context.tr('Questões escritas pela equipe com base na BNCC (MEC) e na Matriz de Referência do ENEM (INEP). Códigos em revisão.',
+                'Questions written by the team, based on the BNCC (MEC) and the ENEM reference framework (INEP). Codes under review.'),
+            icon: Ic.infoNote,
+            weight: md),
         Note(
             context.tr('Questões puladas não contam como erro. Você pode escolher outra aula.',
                 'Skipped questions aren’t counted as wrong. You can choose a different lesson.'),

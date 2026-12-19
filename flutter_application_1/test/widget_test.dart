@@ -67,7 +67,7 @@ void main() {
   });
 
   testWidgets('chat shows emergency banner and answers a tap', (tester) async {
-    await tester.pumpWidget(SafetyApp(assistant: _assistant()));
+    await tester.pumpWidget(SafetyApp(requireAccount: false, assistant: _assistant()));
     await tester.ensureVisible(find.byKey(const Key('student-safety')));
     await tester.tap(find.byKey(const Key('student-safety')));
     await tester.pumpAndSettle();
@@ -79,7 +79,7 @@ void main() {
 
   testWidgets('voice controls appear and the mic fails soft', (tester) async {
     await tester.pumpWidget(
-      SafetyApp(assistant: _assistant(), voice: VoiceService()),
+      SafetyApp(requireAccount: false, assistant: _assistant(), voice: VoiceService()),
     );
     await tester.ensureVisible(find.byKey(const Key('student-safety')));
     await tester.tap(find.byKey(const Key('student-safety')));

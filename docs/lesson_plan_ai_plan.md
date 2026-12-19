@@ -26,7 +26,7 @@ The app sends `{topic, grade, minutes, audience: student | parent}` to our serve
 ## Person B: curriculum data, quality and safety (suggested: Kyra)
 
 - Build the curriculum list in the Supabase table `curriculum_items` (or `server/data/curriculum.json`, which is the offline backup; keep both in sync with `server/seed_curriculum.py`): the skills we use, each with code, official wording (in Portuguese), grade, subject, source document, link and year.
-  - Start small: math, grades 6 to 9 and the ENEM topics already in the app (percentages, main idea, water and sanitation).
+  - Start small: math, grades 6 to 9 and the ENEM topics already in the app (percentages, main idea, water and sanitation). The app goes up to the 3ª série do Ensino Médio (grade 12); store Ensino Médio skills (`EM13…` codes, which cover all three years) with `grade` 11.
 - Confirm the license of each source and write down the evidence. Use only what is confirmed. Current status:
   - **BNCC (MEC):** license not confirmed. Brazil's copyright law (Lei 9.610/1998, art. 8, IV) excludes "demais atos oficiais" from copyright protection. The BNCC was instituted by an official CNE resolution, so it may fall under this. This is *unverified* until checked on the MEC site or with a teacher or lawyer.
   - **ENEM Matriz de Referência (INEP):** official public PDF. Same question as the BNCC. Check that the H-codes we use match the current edition.

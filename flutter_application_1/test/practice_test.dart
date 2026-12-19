@@ -72,7 +72,7 @@ void main() {
 
   testWidgets('full journey: wrong -> hint -> right, then progress', (tester) async {
     await tester.binding.setSurfaceSize(const Size(400, 900));
-    final app = SafetyApp(assistant: _assistant(), maker: QuestionMaker(Random(5)));
+    final app = SafetyApp(requireAccount: false, assistant: _assistant(), maker: QuestionMaker(Random(5)));
     // Same seed, same questions: compute the expected answers.
     final expected = QuestionMaker(Random(5)).session();
     portalEnglish.value = false;
