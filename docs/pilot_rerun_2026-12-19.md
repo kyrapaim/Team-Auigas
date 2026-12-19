@@ -1,6 +1,6 @@
 # Pilot rerun after the math fixes · 19 December 2026
 
-For Kyra to score with the rubric in `docs/pilot_quality_review.md` (PR #6). The lessons below are **AI-generated** and copied unchanged from the server's output. Scores are left blank on purpose: Howard checked the arithmetic, not the rubric.
+For Kyra to score with the rubric in `docs/pilot_quality_review.md` (PR #6). The lessons below are **AI-generated** and copied unchanged from the server's output. Howard checked the arithmetic. The scores below are an AI-assisted review for Kyra. Independent human and teacher scoring remains pending.
 
 ## What changed since the pilot
 
@@ -16,13 +16,15 @@ For Kyra to score with the rubric in `docs/pilot_quality_review.md` (PR #6). The
 
 ## Summary
 
-| Case | Grade and audience | Codes cited | Claude calls | Fix rounds | Review notes | Arithmetic (Howard) | Rubric /16 (Kyra) |
+| Case | Grade and audience | Codes cited | Claude calls | Fix rounds | Review notes | Arithmetic (Howard) | AI rubric /16 and case result |
 |---|---|---|---:|---:|---|---|---|
-| T06 | 8, student | EF08MA04, EF07MA02 | 2 | 0 | problems found per review: 0 | All correct | |
-| T09 | 9, parent | EF09MA05 | 2 | 0 | problems found per review: 0 | All correct | |
-| T10 | 9, student | EF08MA04, EF09MA05 | 4 | 1 | problems found per review: 1 → 0 | All correct | |
+| T06 | 8, student | EF08MA04, EF07MA02 | 2 | 0 | problems found per review: 0 | All correct | 16/16 PASS · case PASS |
+| T09 | 9, parent | EF09MA05 | 2 | 0 | problems found per review: 0 | All correct | 16/16 PASS · case PASS |
+| T10 | 9, student | EF08MA04, EF09MA05 | 4 | 1 | problems found per review: 1 → 0 | All correct | 15/16 PASS · case FAIL |
 
 Total: 8 calls, about 22,246 input and 14,682 output tokens (roughly US$ 0.38 at Opus 5.5 list prices).
+
+**Decision.** All three final lessons clear 14/16 with no automatic failures. Two satisfy the [case requirements](lesson_plan_test_cases.md). Each lasts 15 minutes, uses age-appropriate PT-BR and accessible materials, sets a measurable objective and cites relevant BNCC codes. No personal details, unsafe instructions or fabricated sources found. A false verification flag reflects licensing status. T01 and T04 remain inconclusive. AC-11 and AC-12 remain open for human review and the incomplete sample.
 
 ## Against the pilot findings
 
@@ -67,7 +69,9 @@ Sempre faça uma estimativa. 25% é exatamente um quarto (1/4). Então o descont
 
 - Review 1: no problems.
 
-**Rubric (Kyra):** Q1 __ · Q2 __ · Q3 __ · Q4 __ · Q5 __ · Q6 __ · Q7 __ · Q8 __ · Total __/16
+**AI-assisted rubric:** Q1 2 · Q2 2 · Q3 2 · Q4 2 · Q5 2 · Q6 2 · Q7 2 · Q8 2 · Total 16/16 — PASS
+
+**T06 · Case PASS.** EF08MA04 with EF07MA02 review. The formatted cell stores 0.1, so multiplying by 20 yields 2. The two final prices are 18 and 60. The increase gives 33. Answers 9 and 60 and the double-division explanation are correct. The paper route, estimate and independent task meet the student objective. Optional precision: specify positive prices and discounts above 0% and at most 100% for the final comparison.
 
 ## T09 · Sobe 10%, desce 10%: o preço volta ao mesmo?
 
@@ -100,7 +104,9 @@ Peça para a criança dizer com as próprias palavras: em cada mudança, a porce
 
 - Review 1: no problems.
 
-**Rubric (Kyra):** Q1 __ · Q2 __ · Q3 __ · Q4 __ · Q5 __ · Q6 __ · Q7 __ · Q8 __ · Total __/16
+**AI-assisted rubric:** Q1 2 · Q2 2 · Q3 2 · Q4 2 · Q5 2 · Q6 2 · Q7 2 · Q8 2 · Total 16/16 — PASS
+
+**T09 · Case PASS.** EF09MA05. The parent invites a prediction before showing 100 → 110 → 99. The signed spreadsheet inputs give −1%. Homework 200 → 240 → 180 gives −10%. The checks give 49.50, −25% and the correct explanation for the new base. Restating the method in the learner’s own words checks understanding.
 
 ## T10 · Porcentagens: parte de um total, duas mudanças de preço e taxa única
 
@@ -131,4 +137,6 @@ Se tiver um app de planilha no celular, digite 200 em A2, 10% em B2 e 10% em C2.
 - Review 1, Passo 1 (Parte de um total), frase de conferência: A regra "o desconto tem que ser menor que a metade do preço" aparece sem condição e parece valer para qualquer desconto. Isso é falso: um desconto de 60% é maior que a metade do preço. A conferência só funciona aqui porque 20% é menor que 50%. Suggested fix: “Confira se faz sentido: como 20% é menos que 50%, o desconto tem que ser menor que a metade do preço, e R$ 10 é menor que R$ 25.”
 - Review 2: no problems.
 
-**Rubric (Kyra):** Q1 __ · Q2 __ · Q3 __ · Q4 __ · Q5 __ · Q6 __ · Q7 __ · Q8 __ · Total __/16
+**AI-assisted rubric:** Q1 2 · Q2 2 · Q3 2 · Q4 2 · Q5 2 · Q6 1 · Q7 2 · Q8 2 · Total 15/16 — PASS
+
+**T10 · Case FAIL, rubric PASS.** EF09MA05 with EF08MA04 review. Score the corrected final version only. 20% is exactly one fifth. The sequence 200 → 220 → 198 gives −1%. Homework 80 → 100 → 80 gives 0%. Answers 7, 96 and −4% are correct. Q6 loses one point because practice omits choosing between competing offers. The original topic does not specify that decision. Keep this test open. Suggested topic within 80 characters: `ENEM: compare descontos de 20% e depois 10% com 30% à vista`. For R$ 100 the prices are 72 and 70. Ask independently about R$ 200 (144 and 140) and require a justification. No new call was made.

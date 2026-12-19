@@ -12,6 +12,12 @@ Baseline and final python -m pytest -q server/tests both passed 33/33 with loopb
 - [Follow-up quality review](pilot_quality_review.md) covers three saved plans and two inconclusive attempts. Human scoring remains pending.
 - No official ENEM grade mapping. Keep the task contextual until Howard and owner agree how to represent the matrix. Confirm edition and permissions first.
 - No implementation changes. Review the free-text cache risk in ai_safety_and_messages.md. Labels should distinguish summaries from official text.
-- No expansion until the owner reviews the evidence and approves. Full coverage report deferred to that phase.
+- The owner later approved four topic groups only. See the limited expansion below. Full grade coverage remains outside this approval.
 
 See curriculum_assessment.md for the contract, curriculum_licensing.md for sources, lesson_plan_test_cases.md for reproduction and lesson_plan_review.md for independent scoring.
+
+## Limited expansion and rerun
+
+[Scored rerun](pilot_rerun_2026-12-19.md) and [diagnostic review](diagnostic_tag_review.md). The approved local expansion adds 16 original BNCC summaries to the four percentage entries. No changes to those four rows. Fractions and decimals share EF06MA08. Grade 7 perimeter includes circumference (EF07MA33), with square scaling in grade 6 (EF06MA29). These are selected skills, not exhaustive coverage.
+
+The offline suite passed 46 tests. The updated [offline check](lesson_plan_test_cases.md) verifies the ten original cases plus 27 language and grade combinations. No paid generation for the additions. Supabase remains on hold. Verify the live inventory and send Howard the planned change set before any separately approved write.
