@@ -4,6 +4,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'ai_plan.dart';
 import 'ui.dart';
 
 class ParentOverview extends StatelessWidget {
@@ -176,13 +177,20 @@ class PlanLesson extends StatefulWidget {
 
 class _PlanLessonState extends State<PlanLesson> {
   int minutes = 15;
+  int grade = 7;
+  LessonTopic topic = lessonTopics.first;
+  String? open; // 'grade' or 'topic' while its choices are shown
   final field = TextEditingController(text: '15');
+  final otherTopic = TextEditingController();
 
   @override
   void dispose() {
     field.dispose();
+    otherTopic.dispose();
     super.dispose();
   }
+
+  void _toggle(String which) => setState(() => open = open == which ? null : which);
 
   void _set(int m) => setState(() {
         minutes = m;
@@ -192,16 +200,31 @@ class _PlanLessonState extends State<PlanLesson> {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
+    // With another topic picked, the AI plan is the main action and the
+    // ready-made percentages lesson becomes the backup.
+    final aiFirst = lessonServer.isNotEmpty && !topic.isPercentages;
+    final offline = PButton(
+        !topic.isPercentages
+            ? context.tr('Aula pronta de porcentagens · $minutes min',
+                'Ready-made percentages lesson · $minutes min')
+            : minutes == 15
+                ? context.tr('Gerar aula de 15 min', 'Generate 15-minute lesson')
+                : context.tr('Gerar aula de $minutes min', 'Generate $minutes-minute lesson'),
+        key: const Key('plan-generate'),
+        icon: aiFirst ? Ic.clockMint : Ic.arrow,
+        primary: !aiFirst,
+        onTap: () => pushPortal(context, HomeLesson(minutes: minutes)));
+    final ai = PButton(context.tr('Gerar com IA (BNCC)', 'Generate with AI (BNCC)'),
+        key: const Key('plan-ai'),
+        icon: aiFirst ? Ic.arrow : Ic.starSmall,
+        primary: aiFirst,
+        onTap: () => pushPortal(context, AiLesson(minutes: minutes, grade: grade, topic: topic)));
     return PortalPage(
       gap: 13,
       actions: [
-        PButton(
-            minutes == 15
-                ? context.tr('Gerar aula de 15 min', 'Generate 15-minute lesson')
-                : context.tr('Gerar aula de $minutes min', 'Generate $minutes-minute lesson'),
-            key: const Key('plan-generate'),
-            icon: Ic.arrow,
-            onTap: () => pushPortal(context, HomeLesson(minutes: minutes))),
+        if (aiFirst) ai,
+        offline,
+        if (lessonServer.isNotEmpty && !aiFirst) ai,
       ],
       children: [
         PageIntro(
@@ -258,18 +281,72 @@ class _PlanLessonState extends State<PlanLesson> {
           ),
           SectionTitle(context.tr('Para quem é a aula?', 'Who is the lesson for?')),
           FieldCard(
+            key: const Key('plan-grade'),
             label: context.tr('Perfil e faixa etária', 'Profile and age band'),
-            value: context.tr('Lia · 11–13 anos · 7º ano', 'Lia · Ages 11–13 · 7th grade'),
+            value: context.tr('Lia · ${ageBand(grade)} anos · ${gradeLabel(grade, false)}',
+                'Lia · Ages ${ageBand(grade)} · ${gradeLabel(grade, true)}'),
             icon: Ic.rightParent,
+            onTap: () => _toggle('grade'),
           ),
+          if (open == 'grade')
+            ChipRow<int>(
+              gap: 6,
+              options: lessonGrades,
+              value: grade,
+              label: (g) => context.tr('$gº', gradeLabel(g, true).split(' ').first),
+              onChanged: (g) => setState(() {
+                grade = g;
+                open = null;
+              }),
+            ),
           Text(context.tr('Faixas: 4–6, 7–10, 11–13 ou 14–17 anos.',
                   'Age bands: 4–6, 7–10, 11–13 or 14–17.'),
               style: ts(10, 13, md, p.muted)),
           FieldCard(
+            key: const Key('plan-topic'),
             label: context.tr('Assunto da aula', 'Lesson topic'),
-            value: context.tr('Matemática · Porcentagens', 'Math · Percentages'),
+            value: context.tr('Matemática · ${topic.pt}', 'Math · ${topic.en}'),
             icon: Ic.rightParent,
+            onTap: () => _toggle('topic'),
           ),
+          if (open == 'topic') ...[
+            ChipRow<LessonTopic>(
+              gap: 6,
+              options: lessonTopics,
+              value: topic,
+              label: (t) => context.tr(t.pt, t.en),
+              onChanged: (t) => setState(() {
+                topic = t;
+                otherTopic.clear();
+                open = null;
+              }),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: cardBox(p, 11),
+              child: TextField(
+                key: const Key('plan-topic-other'),
+                controller: otherTopic,
+                textCapitalization: TextCapitalization.sentences,
+                inputFormatters: [LengthLimitingTextInputFormatter(60)],
+                style: ts(13, 17, b, p.text),
+                cursorColor: p.accent,
+                decoration: InputDecoration(
+                  isDense: true,
+                  border: InputBorder.none,
+                  contentPadding: EdgeInsets.zero,
+                  hintText: context.tr('Ou digite outro tema de matemática',
+                      'Or type another math topic'),
+                  hintStyle: ts(12, 16, md, p.muted),
+                ),
+                onSubmitted: (v) => setState(() {
+                  final t = v.trim();
+                  if (t.length >= 2) topic = LessonTopic(t, t);
+                  open = null;
+                }),
+              ),
+            ),
+          ],
           FieldCard(
             label: context.tr('Materiais disponíveis · opcional', 'Materials on hand · optional'),
             value: context.tr('Papel e lápis', 'Paper and pencil'),
@@ -294,15 +371,18 @@ List<int> splitMinutes(int total) {
   return c >= 1 ? [a, b, c] : [1, 1, (total - 2).clamp(1, total)];
 }
 
-class HomeLesson extends StatelessWidget {
-  const HomeLesson({super.key, this.minutes = 15});
-  final int minutes;
+/// One numbered step of a lesson plan, used by the built-in and AI lessons.
+class LessonStep extends StatelessWidget {
+  const LessonStep(
+      {super.key, required this.n, required this.title, required this.minutes, required this.body});
+  final int n, minutes;
+  final String title, body;
 
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    final parts = splitMinutes(minutes);
-    Widget step(int n, String title, int mins, String body) => Container(
+    final mins = minutes;
+    return Container(
           padding: const EdgeInsets.all(10),
           decoration: cardBox(p, 13),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -327,6 +407,18 @@ class HomeLesson extends StatelessWidget {
             ),
           ]),
         );
+  }
+}
+
+class HomeLesson extends StatelessWidget {
+  const HomeLesson({super.key, this.minutes = 15});
+  final int minutes;
+
+  @override
+  Widget build(BuildContext context) {
+    final parts = splitMinutes(minutes);
+    Widget step(int n, String title, int mins, String body) =>
+        LessonStep(n: n, title: title, minutes: mins, body: body);
     return PortalPage(
       gap: 13,
       actions: [

@@ -1,0 +1,225 @@
+"""Tests with a fake Claude client: no network, no cost."""
+
+import json
+import sys
+import threading
+import urllib.request
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import app  # noqa: E402
+import lesson_plan as lp  # noqa: E402
+import store  # noqa: E402
+
+GOOD_PLAN = {
+    "covered": True,
+    "title": "Desconto na lojinha",
+    "codes": ["EF07MA02"],
+    "objective": "Calcular 10% de desconto em um preço.",
+    "steps": [
+        {"title": "O que vamos aprender", "minutes": 3, "body": "10% é um décimo."},
+        {"title": "Como ensinar", "minutes": 5, "body": "Divida R$ 40 em 10 partes."},
+        {"title": "Façam juntos", "minutes": 7, "body": "Montem uma lojinha de papel."},
+    ],
+    "home_activity": "Procure um preço em casa e calcule 10% dele.",
+    "check_questions": [
+        {"question": "Quanto é 10% de R$ 40?", "answer": "R$ 4,00", "expression": "40 * 10 / 100"},
+        {"question": "Qual o novo preço?", "answer": "R$ 36", "expression": "40 - 40 * 10 / 100"},
+        {"question": "Por que 10% é fácil?", "answer": "É dividir por 10.", "expression": ""},
+    ],
+}
+
+BODY = {"topic": "Porcentagens", "grade": 7, "minutes": 15, "audience": "parent"}
+
+
+class FakeClient:
+    """Mimics client.beta.messages.create and records each call."""
+
+    def __init__(self, plan=None, stop_reason="end_turn", text=None):
+        self.calls = []
+        self.plan, self.stop_reason, self.text = plan or GOOD_PLAN, stop_reason, text
+        self.beta = SimpleNamespace(messages=SimpleNamespace(create=self._create))
+
+    def _create(self, **kwargs):
+        self.calls.append(kwargs)
+        text = self.text if self.text is not None else json.dumps(self.plan, ensure_ascii=False)
+        return SimpleNamespace(stop_reason=self.stop_reason,
+                               content=[SimpleNamespace(type="thinking", thinking=""),
+                                        SimpleNamespace(type="text", text=text)])
+
+
+def plan_with(**changes):
+    return {**json.loads(json.dumps(GOOD_PLAN)), **changes}
+
+
+def test_good_plan_gets_sources_and_label():
+    client = FakeClient()
+    plan = lp.make_plan(client, BODY)
+    assert plan["codes"] == ["EF07MA02"]
+    assert plan["sources"][0]["source"] == "BNCC"
+    assert plan["sources_verified"] is False  # until Kyra checks the wording
+    assert "Revise" in plan["label"]
+    assert len(plan["check_questions"]) == 3 and plan["dropped_questions"] == 0
+
+
+def test_request_settings_and_grounding():
+    client = FakeClient()
+    lp.make_plan(client, BODY)
+    call = client.calls[0]
+    assert call["model"] == "claude-opus-5-5"
+    assert call["fallbacks"] == "default"
+    assert "server-side-fallback-2026-07-01" in call["betas"]
+    assert call["thinking"] == {"type": "adaptive"}
+    assert call["output_config"]["format"]["type"] == "json_schema"
+    band, request = call["messages"][0]["content"]
+    assert "EF07MA02" in band["text"] and "EF06MA13" in band["text"]  # grades 6-8 for grade 7
+    assert band["cache_control"] == {"type": "ephemeral"}
+    assert "<topic>Porcentagens</topic>" in request["text"] and "EF07MA02" not in request["text"]
+
+
+def test_no_child_name_is_sent():
+    client = FakeClient()
+    lp.make_plan(client, {**BODY, "name": "Lia"})
+    assert "Lia" not in json.dumps(client.calls[0], ensure_ascii=False)
+
+
+def test_invented_code_is_rejected():
+    with pytest.raises(lp.PlanError) as e:
+        lp.make_plan(FakeClient(plan_with(codes=["EF07MA99"])), BODY)
+    assert e.value.code == "unknown_code"
+
+
+def test_wrong_math_answer_is_dropped():
+    qs = [{"question": "10% de 40?", "answer": "5", "expression": "40 * 10 / 100"},
+          {"question": "Novo preço?", "answer": "R$ 36,00", "expression": "40 - 4"}]
+    plan = lp.make_plan(FakeClient(plan_with(check_questions=qs)), BODY)
+    assert [q["answer"] for q in plan["check_questions"]] == ["R$ 36,00"]
+    assert plan["dropped_questions"] == 1
+
+
+def test_unsafe_expression_is_dropped():
+    qs = [{"question": "x", "answer": "1", "expression": "__import__('os').system('ls')"}]
+    plan = lp.make_plan(FakeClient(plan_with(check_questions=qs)), BODY)
+    assert plan["check_questions"] == []
+
+
+def test_minutes_are_fixed_to_the_total():
+    steps = [{"title": "a", "minutes": 5, "body": ""}, {"title": "b", "minutes": 5, "body": ""},
+             {"title": "c", "minutes": 10, "body": ""}]
+    plan = lp.make_plan(FakeClient(plan_with(steps=steps)), BODY)
+    assert sum(s["minutes"] for s in plan["steps"]) == 15
+
+
+def test_subject_or_grade_without_skills_does_not_call_claude():
+    for body in ({**BODY, "subject": "ciencias"}, {**BODY, "grade": 12}):
+        client = FakeClient()
+        with pytest.raises(lp.PlanError) as e:
+            lp.make_plan(client, body)
+        assert e.value.code == "topic_not_covered" and client.calls == []
+
+
+def test_whole_band_is_sent_even_when_no_keyword_matches():
+    client = FakeClient()
+    lp.make_plan(client, {**BODY, "topic": "desconto na loja da esquina"})
+    band = client.calls[0]["messages"][0]["content"][0]["text"]
+    assert "EF07MA02" in band and "EF06MA13" in band
+
+
+def test_claude_can_say_the_topic_does_not_fit():
+    with pytest.raises(lp.PlanError) as e:
+        lp.make_plan(FakeClient(plan_with(covered=False)), {**BODY, "topic": "frações"})
+    assert e.value.code == "topic_not_covered"
+
+
+def test_band_keeps_keyword_matches_first_and_stays_small():
+    items = [{"code": f"EF07MA{i:02d}", "source": "BNCC", "subject": "matematica", "grade": 7,
+              "text": "x", "keywords": ["porcentagens"] if i == 50 else [], "url": "", "year": 2017,
+              "verified": False} for i in range(1, 100)]
+    req = lp.Request.parse(BODY)
+    band = lp.retrieve(req, items)
+    assert band[0]["code"] == "EF07MA50" and len(band) == lp.MAX_SKILLS
+
+
+def test_sensitive_topic_refers_to_real_services():
+    client = FakeClient()
+    with pytest.raises(lp.PlanError) as e:
+        lp.make_plan(client, {**BODY, "topic": "violência na escola"})
+    assert e.value.code == "referral" and "190" in e.value.message and client.calls == []
+
+
+def test_refusal_and_cutoff():
+    with pytest.raises(lp.PlanError) as e:
+        lp.make_plan(FakeClient(stop_reason="refusal"), BODY)
+    assert e.value.code == "refused"
+    with pytest.raises(lp.PlanError) as e:
+        lp.make_plan(FakeClient(stop_reason="max_tokens"), BODY)
+    assert e.value.code == "too_long"
+
+
+@pytest.mark.parametrize("body", [
+    {**BODY, "grade": "x"}, {**BODY, "minutes": 2}, {**BODY, "subject": "math; drop"}, {**BODY, "audience": "teacher"}, {**BODY, "topic": ""},
+])
+def test_bad_requests(body):
+    with pytest.raises(lp.PlanError) as e:
+        lp.make_plan(FakeClient(), body)
+    assert e.value.status == 400
+
+
+@pytest.mark.parametrize("text,value", [
+    ("R$ 36,00", 36.0), ("4", 4.0), ("1.250,50", 1250.5), ("1.5 kg", 1.5), ("sem número", None),
+])
+def test_number_in(text, value):
+    assert lp.number_in(text) == value
+
+
+def test_server_caches_and_limits(monkeypatch):
+    monkeypatch.setattr(app, "DAILY_LIMIT", 1)
+    client = FakeClient()
+    state = app.State(client, store.Store())
+    server = ThreadingHTTPServer(("127.0.0.1", 0), app.make_handler(state))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}/lesson-plan"
+
+    def post(body):
+        req = urllib.request.Request(url, json.dumps(body).encode(), {"X-Device": "d1"})
+        try:
+            with urllib.request.urlopen(req) as r:
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read())
+
+    try:
+        assert post(BODY)[0] == 200
+        status, again = post(BODY)
+        assert status == 200 and again["cached"] is True and len(client.calls) == 1
+        status, err = post({**BODY, "minutes": 10})
+        assert status == 429 and err["error"] == "daily_limit"
+    finally:
+        server.shutdown()
+
+
+def test_missing_credentials_give_a_clean_503():
+    class NoCreds(FakeClient):
+        def _create(self, **kwargs):
+            raise TypeError('"Could not resolve authentication method. Expected one of api_key"')
+    state = app.State(NoCreds(), store.Store())
+    status, body = app.handle_plan(state, BODY, "d1")
+    assert status == 503 and body["error"] == "auth"
+
+
+def test_not_covered_is_remembered_for_a_while(monkeypatch):
+    client = FakeClient(plan_with(covered=False))
+    state = app.State(client, store.Store())
+    body = {**BODY, "topic": "frações"}
+    assert app.handle_plan(state, body, "d1")[0] == 422
+    status, err = app.handle_plan(state, body, "d1")
+    assert status == 422 and err["error"] == "topic_not_covered"
+    assert len(client.calls) == 1  # the second answer cost nothing
+    monkeypatch.setattr(app, "NOT_COVERED_TTL", 0)
+    app.handle_plan(state, body, "d1")
+    assert len(client.calls) == 2  # after it expires, Claude is asked again
