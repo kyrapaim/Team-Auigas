@@ -17,6 +17,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await loadPortalState(); // study plan and portal data saved on this device
   final progress = await loadPracticeProgress(); // ENEM practice, this device only
+  followLearner(progress); // on a parent's phone, each child keeps their own work
   final data = SafetyData.fromJsonString(
     await rootBundle.loadString('assets/ssp_perus.json'),
   );

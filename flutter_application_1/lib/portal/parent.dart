@@ -1,13 +1,17 @@
 // Parent portal: overview, progress by topic, plan a lesson and the
 // 15-minute lesson. Figma section "Parent portal" (node 35:1207).
-// Lia and her numbers are sample data, as the design labels them. With a
-// parent account, the child's nickname, grade and diagnostic are real.
+// With a parent account everything shown is the active child's real work on
+// this phone: check-in, practice and study plan. Lia and her numbers are
+// sample data, shown only when there is no parent account (demo mode).
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'account.dart';
 import 'ai_plan.dart';
 import 'checkins.dart';
+import '../practice.dart';
+import 'plan.dart';
+import 'store.dart';
 import 'student.dart';
 import 'ui.dart';
 
@@ -95,43 +99,121 @@ class ParentOverview extends StatelessWidget {
           icon: Ic.rightParent,
         ),
         if (kid != null) _KidDiagnostic(kid: kid, index: kids.indexOf(kid)),
-        Gap(6, [
-          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Expanded(child: SectionTitle(context.tr('Últimos 7 dias', 'Last 7 days'))),
-            Text(context.tr('Dados de exemplo', 'Sample data'),
-                style: ts(10, 13, b, p.muted)),
+        if (kid != null) ..._kidWork(context, kid, topic) else ...[
+          Gap(6, [
+            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Expanded(child: SectionTitle(context.tr('Últimos 7 dias', 'Last 7 days'))),
+              Text(context.tr('Dados de exemplo', 'Sample data'),
+                  style: ts(10, 13, b, p.muted)),
+            ]),
+            Row(children: [
+              Expanded(child: Metric('3', context.tr('Sessões', 'Sessions'))),
+              const SizedBox(width: 6),
+              Expanded(child: Metric('12', context.tr('Questões', 'Questions'))),
+              const SizedBox(width: 6),
+              Expanded(child: Metric(context.tr('8 de 12', '8 of 12'), context.tr('Acertos', 'Correct'))),
+            ]),
           ]),
-          Row(children: [
-            Expanded(child: Metric('3', context.tr('Sessões', 'Sessions'))),
-            const SizedBox(width: 6),
-            Expanded(child: Metric('12', context.tr('Questões', 'Questions'))),
-            const SizedBox(width: 6),
-            Expanded(child: Metric(context.tr('8 de 12', '8 of 12'), context.tr('Acertos', 'Correct'))),
+          Gap(6, [
+            SectionTitle(context.tr('O que $name está aprendendo', 'What $name is learning')),
+            topic(Ic.trend, context.tr('Porcentagens', 'Percentages'),
+                context.tr('Matemática · descontos', 'Math · discounts'),
+                Pill(context.tr('Em prática', 'Practicing'), warn: true)),
+            topic(Ic.bookParent, context.tr('Ideia principal', 'Main idea'),
+                context.tr('Português · leitura', 'Portuguese · reading'),
+                Pill(context.tr('Revisado', 'Reviewed'))),
           ]),
-        ]),
-        Gap(6, [
-          SectionTitle(context.tr('O que $name está aprendendo', 'What $name is learning')),
-          topic(Ic.trend, context.tr('Porcentagens', 'Percentages'),
-              context.tr('Matemática · descontos', 'Math · discounts'),
-              Pill(context.tr('Em prática', 'Practicing'), warn: true)),
-          topic(Ic.bookParent, context.tr('Ideia principal', 'Main idea'),
-              context.tr('Português · leitura', 'Portuguese · reading'),
-              Pill(context.tr('Revisado', 'Reviewed'))),
-          PButton(context.tr('Ver progresso por tema', 'See progress by topic'),
-              key: const Key('parent-progress'),
-              icon: Ic.trendButton,
-              primary: false,
-              onTap: () => pushPortal(context, const ProgressByTopic())),
-        ]),
+        ],
+        PButton(context.tr('Ver progresso por tema', 'See progress by topic'),
+            key: const Key('parent-progress'),
+            icon: Ic.trendButton,
+            primary: false,
+            onTap: () => pushPortal(context, const ProgressByTopic())),
         Note(
-            context.tr('Somente responsáveis vinculados podem ver o progresso.',
-                'Only linked caregivers can view progress.'),
+            kid == null
+                ? context.tr('Somente responsáveis vinculados podem ver o progresso.',
+                    'Only linked caregivers can view progress.')
+                : context.tr('Mostra o que ${kid.name} fez neste celular. Nada sai do aparelho.',
+                    'Shows what ${kid.name} did on this phone. Nothing leaves the device.'),
             icon: Ic.lock,
             small: true),
         if (isRoot) const SignOutLink(),
       ],
     );
   }
+}
+
+/// The study plan's topic, as the plan screen names it.
+String planTopicLabel(BuildContext context, PlanTopic t) => switch (t) {
+      PlanTopic.gaps => context.tr('Onde precisa de ajuda', 'Where help is needed'),
+      PlanTopic.percentages => context.tr('Porcentagens', 'Percentages'),
+      PlanTopic.water => context.tr('Água e evaporação', 'Water and evaporation'),
+    };
+
+/// The active child's real practice and plan, as saved on this phone.
+List<Widget> _kidWork(BuildContext context, Kid kid,
+    Widget Function(String icon, String title, String sub, Widget pill) topic) {
+  final p = context.pal;
+  final practice = kid.progress;
+  final answers = [for (final s in practice.sessions) ...s];
+  final firstTry = answers.where((a) => a.outcome == Outcome.firstTry).length;
+  final weak = practice.weakest();
+  StudyPlan? plan;
+  try {
+    plan = kid.plan == null ? null : planFromJson(kid.plan!);
+  } catch (_) {
+    plan = null;
+  }
+  final help = kid.results == null ? const <TopicResult>[] : strengths(kid.results!).help;
+  String skill(Skill s) => context.en ? skillNamesEn[s]! : skillNamesPt[s]!;
+  return [
+    Gap(6, [
+      SectionTitle(context.tr('Prática neste celular', 'Practice on this phone')),
+      if (practice.sessions.isEmpty)
+        Note(
+            context.tr('${kid.name} ainda não praticou. Abra o portal do estudante com ${kid.name}.',
+                '${kid.name} hasn’t practiced yet. Open the student portal with ${kid.name}.'),
+            key: const Key('parent-no-practice'),
+            icon: Ic.lock,
+            small: true)
+      else
+        Row(key: const Key('parent-practice'), children: [
+          Expanded(child: Metric('${practice.sessions.length}', context.tr('Rodadas', 'Rounds'))),
+          const SizedBox(width: 6),
+          Expanded(child: Metric('${answers.length}', context.tr('Questões', 'Questions'))),
+          const SizedBox(width: 6),
+          Expanded(
+              child: Metric(context.tr('$firstTry de ${answers.length}', '$firstTry of ${answers.length}'),
+                  context.tr('De primeira', 'First try'))),
+        ]),
+    ]),
+    Gap(6, [
+      SectionTitle(context.tr('O que ${kid.name} está aprendendo', 'What ${kid.name} is learning')),
+      if (plan != null)
+        topic(Ic.bookParent, planTopicLabel(context, plan.topic),
+            context.tr('Plano de estudo · ${plan.minutesPerDay} min por dia',
+                'Study plan · ${plan.minutesPerDay} min a day'),
+            Pill(
+                plan.done >= plan.sessions.length
+                    ? context.tr('Concluído', 'Done')
+                    : context.tr('Dia ${plan.done + 1} de ${plan.sessions.length}',
+                        'Day ${plan.done + 1} of ${plan.sessions.length}'),
+                warn: plan.done < plan.sessions.length)),
+      if (weak != null)
+        topic(Ic.trend, context.tr('Porcentagens', 'Percentages'),
+            context.tr('Mais erros em: ${skill(weak).toLowerCase()}', 'Most misses: ${skill(weak).toLowerCase()}'),
+            Pill(context.tr('Em prática', 'Practicing'), warn: true)),
+      for (final r in help)
+        topic(Ic.trend, topicName(context, r.topic), context.tr('Diagnóstico', 'Check-in'),
+            Pill(context.tr('Precisa de ajuda', 'Needs help'), warn: true)),
+      if (plan == null && weak == null && help.isEmpty)
+        Text(
+            context.tr('Ainda nada. Quando ${kid.name} fizer o diagnóstico, praticar ou montar um plano, aparece aqui.',
+                'Nothing yet. When ${kid.name} takes the check-in, practices or makes a plan, it shows here.'),
+            key: const Key('parent-learning-empty'),
+            style: ts(11, 15, md, p.muted)),
+    ]),
+  ];
 }
 
 /// The child's last diagnostic: strong areas and areas needing help.
@@ -188,6 +270,80 @@ class _KidDiagnostic extends StatelessWidget {
 class ProgressByTopic extends StatelessWidget {
   const ProgressByTopic({super.key});
 
+  /// The active child's practice by skill and check-in by area.
+  Widget _real(BuildContext context, Kid kid,
+      Widget Function(String subject, String topic, int done, int total, String note) card) {
+    final p = context.pal;
+    final practice = kid.progress;
+    final answers = [for (final s in practice.sessions) ...s];
+    final weak = practice.weakest();
+    String skill(Skill s) => context.en ? skillNamesEn[s]! : skillNamesPt[s]!;
+    final cards = <Widget>[
+      for (final sk in Skill.values)
+        if (answers.any((a) => a.question.skill == sk))
+          () {
+            final mine = answers.where((a) => a.question.skill == sk);
+            final first = mine.where((a) => a.outcome == Outcome.firstTry).length;
+            final hint = mine.where((a) => a.outcome == Outcome.withHint).length;
+            final not = mine.length - first - hint;
+            return card(context.tr('MATEMÁTICA · PRÁTICA', 'MATH · PRACTICE'), skill(sk), first, mine.length,
+                context.tr('$first de primeira · $hint com dica · $not ainda não',
+                    '$first first try · $hint with a hint · $not not yet'));
+          }(),
+      for (final r in kid.results ?? const <TopicResult>[])
+        if (r.answered > 0)
+          card(context.tr('DIAGNÓSTICO', 'CHECK-IN'), topicName(context, r.topic), r.right, r.answered,
+              r.right == r.answered
+                  ? context.tr('Acertou tudo o que respondeu.', 'Got everything answered right.')
+                  : context.tr('Vale revisar este tema.', 'Worth reviewing this area.')),
+    ];
+    return PortalPage(
+      gap: 13,
+      actions: [
+        PButton(context.tr('Criar uma aula em casa', 'Create a home lesson'),
+            icon: Ic.clockButton,
+            onTap: () => pushPortal(context, const PlanLesson())),
+      ],
+      children: [
+        PageIntro(
+          eyebrow: context.tr('${kid.name.toUpperCase()} · NESTE CELULAR', '${kid.name.toUpperCase()} · ON THIS PHONE'),
+          title: context.tr('Progresso por tema', 'Progress by topic'),
+          subtitle: context.tr('O que ${kid.name} já praticou e o que vale revisar.',
+              'What ${kid.name} practiced and what to review.'),
+        ),
+        if (cards.isEmpty)
+          Note(
+              context.tr('Ainda não há prática nem diagnóstico de ${kid.name} neste celular.',
+                  'No practice or check-in from ${kid.name} on this phone yet.'),
+              key: const Key('progress-empty'),
+              icon: Ic.lock,
+              small: true)
+        else
+          Gap(8, cards),
+        if (weak != null)
+          InfoCard(
+            eyebrow: context.tr('PRÓXIMO PASSO', 'NEXT STEP'),
+            padding: 12,
+            radius: 14,
+            gap: 6,
+            children: [
+              Text(context.tr('Pratiquem juntos: ${skill(weak).toLowerCase()}',
+                      'Practice together: ${skill(weak).toLowerCase()}'),
+                  style: ts(16, 21, b, p.text)),
+              Text(context.tr('Use preços de verdade ou escreva etiquetas de papel.',
+                      'Use real prices or make paper price tags.'),
+                  style: ts(11, 15, md, p.muted)),
+            ],
+          ),
+        Note(
+            context.tr('Os resultados mostram a prática no app, não uma nota da escola.',
+                'These results reflect app practice, not school grades.'),
+            icon: Ic.lock,
+            small: true),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
@@ -202,10 +358,17 @@ class ProgressByTopic extends StatelessWidget {
               Text(context.tr('$done de $total', '$done of $total'),
                   style: ts(12, 16, b, p.accentText)),
             ]),
-            Segments(total: total, done: done, gap: 3, radius: 3),
+            // At most 10 segments, so long practice still fits the bar.
+            Segments(
+                total: total.clamp(1, 10),
+                done: total == 0 ? 0 : (done * total.clamp(1, 10) / total).round(),
+                gap: 3,
+                radius: 3),
             Text(note, style: ts(11, 15, md, p.muted)),
           ]),
         );
+    final kid = currentKid();
+    if (kid != null) return _real(context, kid, card);
     return PortalPage(
       gap: 13,
       actions: [

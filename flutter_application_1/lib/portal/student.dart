@@ -24,11 +24,18 @@ final ValueNotifier<List<McQuestion>> savedQuestions =
 class StudentHome extends StatelessWidget {
   const StudentHome({super.key});
 
+  // Rebuilds when a parent switches child: the practice shown is that child's.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: activeKid, builder: (context, _) => _home(context));
+
+  Widget _home(BuildContext context) {
     final p = context.pal;
     final app = AppScope.of(context);
     final focus = app.progress.weakest();
+    final a = account.value;
+    final kids = a?.role == Role.parent ? a!.kids : const <Kid>[];
+    final kid = currentKid();
     return PortalPage(
       home: true,
       actions: [
@@ -55,6 +62,27 @@ class StudentHome extends StatelessWidget {
           heroRadius: 20,
           heroGap: 9,
         ),
+        if (kid != null)
+          InfoCard(
+            key: const Key('student-learner'),
+            eyebrow: context.tr('QUEM ESTÁ ESTUDANDO', 'WHO IS STUDYING'),
+            mint: true,
+            children: [
+              Text(
+                  context.tr('${kid.name} · a prática e o plano ficam salvos só para ${kid.name}.',
+                      '${kid.name} · practice and plan are saved for ${kid.name} only.'),
+                  style: ts(12, 16, b, p.text)),
+              if (kids.length > 1)
+                ChipRow<int>(
+                  key: const Key('student-kids'),
+                  gap: 6,
+                  options: [for (var i = 0; i < kids.length; i++) i],
+                  value: activeKid.value.clamp(0, kids.length - 1),
+                  label: (i) => kids[i].name,
+                  onChanged: (i) => activeKid.value = i,
+                ),
+            ],
+          ),
         Gap(7, [
           SectionTitle(context.tr('Continue aprendendo', 'Keep learning'), size: 14),
           Container(

@@ -180,6 +180,129 @@ Future<Progress> loadPracticeProgress() async {
   return progress;
 }
 
+// ---------------------------------------------------------------- children
+
+// On a parent's phone the student side belongs to one child at a time: the
+// active child. Their practice, study plan and check-in are moved into the
+// shared slots (the app's Progress, [myPlan], [lastCheckin]) when the parent
+// picks that child, and written back to the child after every change. So two
+// children sharing one phone never mix their work. A student's own account
+// keeps using the shared slots directly.
+
+Progress? _shared;
+int? _learner; // which child's work is in the shared slots
+bool _moving = false;
+
+/// Starts keeping each child's work apart. Call once after loading, with
+/// the app's practice progress. Calling again only swaps in [progress].
+void followLearner(Progress progress) {
+  final first = _shared == null;
+  _shared = progress;
+  _learner = null;
+  if (first) {
+    account.addListener(_follow);
+    activeKid.addListener(_follow);
+    myPlan.addListener(_keepPlan);
+    lastCheckin.addListener(_keepCheckin);
+    final save = Progress.onChanged;
+    Progress.onChanged = (p) {
+      save?.call(p);
+      _keepPractice(p);
+    };
+  }
+  _follow();
+}
+
+/// The child whose work is in the shared slots, if any.
+Kid? _learnerKid() {
+  final a = account.value, i = _learner;
+  if (a == null || a.role != Role.parent || i == null || i >= a.kids.length) return null;
+  return a.kids[i];
+}
+
+void _quietly(void Function() change) {
+  _moving = true;
+  try {
+    change();
+  } finally {
+    _moving = false;
+  }
+}
+
+void _follow() {
+  if (_moving) return;
+  final a = account.value;
+  final progress = _shared;
+  if (progress == null) return;
+  if (a == null || a.role != Role.parent || a.kids.isEmpty) {
+    _learner = null;
+    return;
+  }
+  final index = activeKid.value.clamp(0, a.kids.length - 1);
+  final kid = a.kids[index];
+  if (index == _learner) {
+    // Same child: only a check-in taken from the parent side can be new.
+    if (!identical(lastCheckin.value, kid.results)) {
+      _quietly(() => lastCheckin.value = kid.results);
+    }
+    return;
+  }
+  _quietly(() {
+    if (a.kids.any((k) => k.legacy)) {
+      // Saved before children had their own slots: what the phone has
+      // belongs to the child who is active now.
+      if (progress.sessions.isNotEmpty || progress.flags.isNotEmpty) {
+        kid.practice = progress.toJson();
+      }
+      final p = myPlan.value;
+      if (p != null) kid.plan = planToJson(p);
+      kid.results ??= lastCheckin.value;
+      for (final k in a.kids) {
+        k.legacy = false;
+      }
+      account.changed();
+    }
+    final saved = kid.progress;
+    progress.sessions
+      ..clear()
+      ..addAll(saved.sessions);
+    progress.flags
+      ..clear()
+      ..addAll(saved.flags);
+    StudyPlan? plan;
+    try {
+      plan = kid.plan == null ? null : planFromJson(kid.plan!);
+    } catch (_) {
+      plan = null;
+    }
+    myPlan.value = plan;
+    lastCheckin.value = kid.results;
+  });
+  _learner = index;
+}
+
+void _keepPlan() {
+  final kid = _learnerKid(), p = myPlan.value;
+  // Marking a day done sets the plan to null and back; skip the null blip.
+  if (_moving || kid == null || p == null) return;
+  kid.plan = planToJson(p);
+  _quietly(account.changed);
+}
+
+void _keepCheckin() {
+  final kid = _learnerKid();
+  if (_moving || kid == null) return;
+  kid.results = lastCheckin.value;
+  _quietly(account.changed);
+}
+
+void _keepPractice(Progress p) {
+  final kid = _learnerKid();
+  if (_moving || kid == null || !identical(p, _shared)) return;
+  kid.practice = p.toJson();
+  _quietly(account.changed);
+}
+
 /// The "delete my data" button: empties [progress] and the portal's state
 /// in memory, then removes everything saved on this device.
 Future<void> deleteMyData(Progress progress) async {
