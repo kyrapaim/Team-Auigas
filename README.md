@@ -1,68 +1,139 @@
 # Augustos
 
-A free, phone-first study buddy for low-income families in Brazil. Students get a starting-point check-in, a learning trail, practice and short lessons. Parents see what their child is learning and how to teach it at home. Augustos is also the name of the eagle mascot.
+> **Elevator pitch:** A free study buddy for Brazilian students and the parents who help them: quick starting-point quizzes, math practice and curriculum-based AI lessons, on the phone they already have.
 
-It started with a field interview with Fernando, a barbershop owner in a São Paulo community. Education was the most urgent need he named. His quotes in our docs are paraphrased from field notes, not verbatim. Full context: [docs/context.md](docs/context.md). Sourced data: [docs/evidence.md](docs/evidence.md).
+Augustos is also the name of the eagle mascot. Full context: [docs/context.md](docs/context.md). Sourced data: [docs/evidence.md](docs/evidence.md).
+
+## About the project
+
+### Inspiration
+
+It started in a barbershop. Fernando has lived and worked in his São Paulo community for 17 years. We asked him about school, and he told us that out of 10 kids, only two or three break through. (We paraphrase him from our field notes.)
+
+That was his impression, so we checked the data. In 2023, only 5.2% of students finishing high school in Brazil had adequate math learning (Saeb 2023). He also told us that parents have to be part of the solution, and that price and usage limits keep people away from AI.
+
+### What it does
+
+Augustos is a study app for students from 6th grade to the end of high school, and for their parents.
+
+- **Students** find their starting point in math or science with 6 questions, no grade and no timer. They see where they need help, follow a trail of lessons, get a study plan, and practice percentages with hints before answers.
+- **Parents** follow up to five children and get short lessons that help them teach at home. A child who studies on their own phone can share progress with a QR code.
+- **AI lessons** are based on skills from Brazil's national curriculum (BNCC).
+- **Every question and answer can be read aloud**, using the phone's own voice.
+- **It works in Portuguese and English.** Starting points and practice work without an AI connection. If the AI is unavailable, parents get a built-in lesson.
+- **Privacy:** the account stays on the phone. An AI lesson request sends the topic, grade, time and language, but never the child's name or results.
+
+### How we built it
+
+- **App:** Flutter and Dart.
+- **AI lessons:** a small Python server that calls the Claude API, with Supabase as an optional database for curriculum skills and saved lessons.
+- **Checks:** our code recalculates the math in each lesson, then a second AI call looks for wrong rules. A lesson that fails is rewritten once. If it fails again, it isn't shown.
+- **Design:** a comic-book look across the whole app, with our characters José, Maria and Augustos the eagle, three themes, and a favela scene drawn in code, so there is no video to download.
+
+We also used Claude Code to help write code, tests and documentation.
+
+### Challenges we ran into
+
+**AI can get the numbers right and still teach the wrong rule.** All three lessons we scored in our first pilot failed our review. One said 20% is "slightly more than one fifth", when it is exactly one fifth. We tightened the instructions and added the second AI check. In the rerun, all three passed our accuracy rubric, although one still missed content we had asked for: comparing two discount offers. We added that rule and confirmed it in a live run. That scoring was AI-assisted, and a teacher's review is still to come.
+
+We also had to help parents follow a child's progress without collecting children's data online, and design for both 11- and 18-year-olds.
+
+### Accomplishments that we're proud of
+
+- A working app, not just a mockup.
+- Starting from a real conversation, then checking it against public data.
+- Catching our AI's mistakes and turning them into automated tests.
+- Giving parents their own place in the app.
+
+### What we learned
+
+- Listen first. One conversation changed what we thought the problem was.
+- A correct answer is not the same as a good explanation.
+- "Free" is not enough. An app also has to be simple, private and light on data.
+- One interview is a starting point, not proof. We need to hear from more people.
+
+### What's next for Augustos
+
+- Test it with students, parents and teachers in the community.
+- Have teachers review the AI lessons and the science questions.
+- Add more subjects and practice topics (Portuguese has no starting point yet).
+- Host the AI server and find a way to keep it free for families.
 
 ## Main features
 
-Augustos covers math from 6º ano to the 3ª série do Ensino Médio (the ENEM year). Everything except the AI lessons works offline, and everything a person enters stays on their phone.
+Augustos covers math from 6º ano to the 3ª série do Ensino Médio (the ENEM year), with a science starting point for the same grades. Everything except the AI lessons works offline, and everything a person enters stays on their phone.
 
 ### 1. Sign-up and sign-in (everyone)
 
 - **One question per screen, in comic style:** pick a character, say if you're a student or a parent, choose your grade or add your children, then a nickname and password. The character hops and answers in a speech bubble at each step.
 - **Characters:** José, Maria or Augustos. The one you pick replaces the eagle at the top of every page.
 - **Parents can add up to 5 children**, each with only a nickname and a grade, never a full name.
-- **The account lives only on the phone.** The password is stored as a salted hash, not as text. Nothing is sent to a server.
+- **Stays signed in.** Leaving and reopening the app goes straight to your home screen, and a parent comes back to the same child. The password is asked again only after **Sign out**, which is how to hand a shared phone to someone else.
+- **The account lives only on the phone.** The password is stored as a salted hash (PBKDF2), not as text. Nothing is sent to a server.
 - **Delete my data:** one button, with a confirmation, erases everything the app saved on the phone.
 
-### 2. Starting-point check-in (students, or parents for a child)
+### 2. Starting point ("Ponto de partida") in math or science
 
-- **Ungraded diagnostic** with questions matched to the grade band: 6º–7º ano, 8º–9º ano, or Ensino Médio in ENEM style.
+- **Six ungraded questions** matched to the grade band: 6º–7º ano, 8º–9º ano, or Ensino Médio in ENEM style. No timer, and any question can be skipped.
+- **Math** covers percentages, fractions, numbers, algebra, geometry and statistics. Each question is tagged to a BNCC skill or the ENEM reference framework.
+- **Science** covers the three BNCC science units: Matéria e energia (matter and energy), Vida e evolução (life and evolution) and Terra e Universo (Earth and the universe). For example: melting ice, cells, day and night, renewable energy, seasons, photosynthesis and the dengue mosquito.
 - **Optional confidence rating** on each question ("guessed", "somewhat sure", "sure"), so a lucky guess isn't counted as mastery.
 - **Honest results:** strong areas, areas that need help (worst first), and skipped areas left out of both lists.
-- **Each question is tagged** to a BNCC skill or the ENEM reference framework.
-- **Leads straight into** a lesson for the weakest area, the trail or a study plan.
+- **Math and science results are kept side by side.** Taking one doesn't erase the other.
+- **Leads straight into** a lesson for the weakest area, the trail or a study plan. Science suggests the water lesson.
 
 ### 3. Learning trail
 
 - **Lessons drawn as a winding road:** done stops are green, the current one is yellow with "you are here", and the rest are locked.
-- **Built-in lessons** (for example discounts in math, and changes in water in science) with steps, materials found at home and a few questions at the end.
+- **Built-in lessons** (discounts in math, and "Where does the water go?" about evaporation in science) with steps, materials found at home and a few questions at the end.
 
 ### 4. ENEM percentage practice
 
 - **Four skills:** percent of a number, discounts, increases, and "what percent is this".
-- **Every question is generated and graded by code**, so no answer is guessed or written by AI.
-- **Wrong answer? A hint comes first.** The answer only appears after that.
+- **Multiple choice, made and graded by code.** Each question has four choices: the right answer and three common mistakes (for example, only the discount, or the percent taken off as reais). No answer is guessed or written by AI.
+- **Wrong pick? A hint comes first,** and that choice is marked "Not this one". A second wrong pick shows the right answer and how it's worked out.
 - **Badges reward effort, not just right answers.** For example, "Kept going" for getting a question right after the hint. Badges are never ranked against other people.
 - **Flag a question** for the team to review.
-- **Optional voice:** answer by speaking, and have questions read aloud in Brazilian Portuguese, after a microphone privacy notice. Typing always works.
 
-### 5. Study plan ("Meu plano de estudo")
+### 5. Read aloud ("Ouvir")
 
-- **You choose the topic, minutes per day and number of days.** The app builds the calendar by code, starting with what the check-in said needs help.
+- **A "Listen" button on every question:** the starting point, both kinds of practice, and the AI lessons' check questions.
+- **It reads the question with all its choices** ("Option A: …"), then the hint and the answer with its explanation.
+- **Uses the phone's own voice**, so it needs no data and sends no audio anywhere. It reads in Portuguese, or English when the app is in English.
+
+### 6. Study plan ("Meu plano de estudo")
+
+- **You choose the topic, minutes per day and number of days.** The app builds the calendar by code, starting with what the starting point said needs help.
 - **Days use the lessons and practice already in the app.** A day whose lesson the app doesn't have is written by the AI lesson server when you open it.
-- **Progress is kept:** "Day 3 of 7 · continue".
+- **Progress is kept:** mark each day done, and parents see "Day 3 of 7" on the child's page.
 
-### 6. AI lessons ("Crie sua aula com IA")
+### 7. AI lessons ("Crie sua aula com IA")
 
 - **Pick a topic** (percentages, fractions, decimals, area and perimeter, equations, measurement), a grade and a time. A short lesson comes back with steps, a home activity using cheap things from home, and 3 check questions with answers.
-- **Grounded in the curriculum:** it uses BNCC skills for your grade band. If nothing in your grade covers the topic, it uses an earlier grade as a review or another official source, and says which one.
+- **Grounded in the curriculum:** it uses BNCC skills for your grade band, stored in Supabase. If nothing in your grade covers the topic, it uses an earlier grade as a review or another official source, and says which one.
 - **When a topic isn't covered,** the app says so in plain words and offers your other weak areas instead.
 - **ENEM and price topics compare two competing offers** (for example, 20% then 10% off against 30% off at once) and ask the student to choose the better deal.
 
-### 7. Parent portal
+### 8. Parent portal
 
-- **Overview for each child:** last check-in results, strong areas and areas that need help, and a button to retake the check-in.
-- **Progress by topic.**
-- **"Plan a lesson":** pick a topic and the time you have (for example 15 minutes). You get a step-by-step lesson to teach at home: the built-in one, or one generated by AI from the BNCC.
+- **One phone, several children.** Each child's practice, starting point and study plan are saved separately. The student portal shows "Who is studying" with a switcher, so siblings can share the phone.
+- **Overview for each child:** practice rounds and first-try answers, what they're learning, strong areas and areas that need help, and a button to redo the starting point with them.
+- **Progress by topic,** from the child's real results.
+- **"Create a home lesson":** pick a topic and the time you have (for example 15 minutes). You get a step-by-step lesson to teach at home: the built-in one, or one generated by AI from the BNCC.
 
-### 8. Question bank
+### 9. Share with a parent by QR code
+
+- **For a child who studies on their own phone.** The student taps **Share with my parent** and gets a QR code and a text code.
+- **The code carries only** the grade, the date, starting point results, practice results and the study plan. No name and no password.
+- **The parent opens the child's page, taps "Update from [child]'s phone",** and scans the QR or pastes the text code. The results show under "From [child]'s own phone".
+- **Nothing goes through a server.** The code carries the results from one phone to the other.
+
+### 10. Question bank
 
 - **Save practice questions** to come back to later.
 - **Links to the official INEP exams and answer keys.**
 
-### 9. Looks and language
+### 11. Looks and language
 
 - **Three comic themes:** Comic, Graffiti and Night (dark). The background is a favela drawn in code, so it uses no mobile data. Animation stops when the phone asks for reduced motion.
 - **Portuguese or English** with one tap, on every screen.
