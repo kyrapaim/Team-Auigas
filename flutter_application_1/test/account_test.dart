@@ -8,7 +8,23 @@ import 'package:flutter_application_1/portal/lessons.dart';
 import 'package:flutter_application_1/portal/plan.dart';
 import 'package:flutter_application_1/portal/ui.dart';
 
-Widget app(Widget page) => MaterialApp(home: PortalScope(child: page));
+Widget app(Widget page) => MaterialApp(
+    // The sign-up scene moves forever, so tests ask for reduced motion.
+    builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: true), child: child!),
+    home: PortalScope(child: page));
+
+Finder box(String key) =>
+    find.descendant(of: find.byKey(Key(key)), matching: find.byType(TextField));
+
+Future<void> press(WidgetTester tester, Finder f) async {
+  await tester.ensureVisible(f);
+  await tester.pumpAndSettle();
+  await tester.tap(f);
+  await tester.pumpAndSettle();
+}
+
+Future<void> next(WidgetTester tester) => press(tester, find.byKey(const Key('signup-next')));
 
 Future<void> phone(WidgetTester tester) async {
   tester.view.physicalSize = const Size(390, 844);
@@ -20,6 +36,8 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     portalEnglish.value = false;
+    portalDark.value = false;
+    welcoming.value = false;
     account.value = null;
     signedIn.value = false;
     activeKid.value = 0;
@@ -56,11 +74,9 @@ void main() {
     Finder avatar(Gender g) => find.byWidgetPredicate((w) => w is Avatar && w.gender == g);
     await tester.pumpWidget(app(const AccountGate()));
     for (final g in Gender.values) {
-      final card = find.byKey(Key('signup-gender-${g.name}'));
-      await tester.ensureVisible(card);
-      await tester.tap(card);
-      await tester.pumpAndSettle();
-      expect(avatar(g), findsNWidgets(2)); // the card and the welcome banner
+      await press(tester, find.byKey(Key('signup-gender-${g.name}')));
+      final stage = tester.widget<Image>(find.byKey(const Key('stage-character')));
+      expect((stage.image as AssetImage).assetName, avatarFile(g));
     }
     account.value = Account.create(
         username: 'ze', password: 'segredo1', role: Role.parent, gender: Gender.male,
@@ -86,29 +102,28 @@ void main() {
   testWidgets('student signs up with a grade, then signs in again', (tester) async {
     await phone(tester);
     await tester.pumpWidget(app(const AccountGate()));
-    await tester.tap(find.byKey(const Key('signup-next')));
-    await tester.pump();
+    await next(tester); // the character is optional
+    await next(tester);
     expect(find.text('Escolha se você é estudante ou responsável.'), findsOneWidget);
+    await press(tester, find.byKey(const Key('signup-student')));
+    await next(tester);
+    await next(tester);
+    expect(find.text('Escolha o seu ano.'), findsOneWidget);
+    await press(tester, find.text('1ª EM'));
+    await next(tester);
 
-    await tester.tap(find.byKey(const Key('signup-student')));
-    await tester.enterText(find.descendant(of: find.byKey(const Key('signup-user')), matching: find.byType(TextField)), 'ana_7');
-    await tester.enterText(find.descendant(of: find.byKey(const Key('signup-pass')), matching: find.byType(TextField)), '123');
-    await tester.tap(find.byKey(const Key('signup-next')));
-    await tester.pump();
+    await tester.enterText(box('signup-user'), 'ana_7');
+    await tester.enterText(box('signup-pass'), '123');
+    await next(tester);
     expect(find.text('A senha precisa de pelo menos 6 caracteres.'), findsOneWidget);
-
-    await tester.enterText(find.descendant(of: find.byKey(const Key('signup-pass')), matching: find.byType(TextField)), 'segredo1');
-    await tester.tap(find.byKey(const Key('signup-next')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('portal-back'))); // back to step 1
-    await tester.pumpAndSettle();
-    expect(find.text('Crie sua conta'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('signup-next')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('1ª EM'));
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('signup-create-diagnostic')));
-    await tester.pumpAndSettle();
+    expect(account.value, isNull);
+    await tester.enterText(box('signup-pass'), 'segredo1');
+    await press(tester, find.byKey(const Key('signup-back')));
+    expect(find.text('Em que ano você está?'), findsOneWidget);
+    await next(tester); // going back keeps what was typed
+    await next(tester);
+    expect(find.text('Conta criada, ana_7!'), findsOneWidget);
+    await press(tester, find.byKey(const Key('signup-diagnostic')));
 
     expect(account.value!.username, 'ana_7');
     expect(account.value!.grade, 10);
@@ -138,20 +153,18 @@ void main() {
   testWidgets('parent adds two children and tracks each one', (tester) async {
     await phone(tester);
     await tester.pumpWidget(app(const AccountGate()));
-    await tester.tap(find.byKey(const Key('signup-parent')));
-    await tester.enterText(find.descendant(of: find.byKey(const Key('signup-user')), matching: find.byType(TextField)), 'mae.lia');
-    await tester.enterText(find.descendant(of: find.byKey(const Key('signup-pass')), matching: find.byType(TextField)), 'segredo1');
-    await tester.tap(find.byKey(const Key('signup-next')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('2'));
-    await tester.pump();
-    await tester.enterText(find.descendant(of: find.byKey(const Key('signup-kid-name-0')), matching: find.byType(TextField)), 'Lia');
-    await tester.enterText(find.descendant(of: find.byKey(const Key('signup-kid-name-1')), matching: find.byType(TextField)), 'Davi');
-    await tester.tap(find.descendant(of: find.byKey(const Key('signup-kid-1')), matching: find.text('9º')));
-    await tester.pump();
-    await tester.ensureVisible(find.byKey(const Key('signup-create')));
-    await tester.tap(find.byKey(const Key('signup-create')));
-    await tester.pumpAndSettle();
+    await next(tester);
+    await press(tester, find.byKey(const Key('signup-parent')));
+    await next(tester);
+    await press(tester, find.descendant(of: find.byKey(const Key('signup-kid-count')), matching: find.text('2')));
+    await tester.enterText(box('signup-kid-name-0'), 'Lia');
+    await tester.enterText(box('signup-kid-name-1'), 'Davi');
+    await press(tester, find.descendant(of: find.byKey(const Key('signup-kid-1')), matching: find.text('9º')));
+    await next(tester);
+    await tester.enterText(box('signup-user'), 'mae.lia');
+    await tester.enterText(box('signup-pass'), 'segredo1');
+    await next(tester);
+    await press(tester, find.byKey(const Key('signup-home')));
 
     expect(account.value!.kids.map((k) => '${k.name}:${k.grade}'), ['Lia:7', 'Davi:9']);
     expect(find.text('Lia · 7º ano'), findsOneWidget);
@@ -178,6 +191,27 @@ void main() {
     final split = strengths(account.value!.kids[1].results!);
     expect(split.help, isEmpty);
     expect(split.strong.length, 6); // one area per question
+  });
+
+  testWidgets('sign-up fits a small phone with big text, in every theme', (tester) async {
+    await phone(tester);
+    tester.view.physicalSize = const Size(320, 568);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final english in [false, true]) {
+      portalEnglish.value = english;
+      for (final theme in ['gibi', 'grafite', 'noite']) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(app(const AccountGate()));
+        await press(tester, find.byKey(Key('signup-theme-$theme')));
+        expect(portalDark.value, theme == 'noite');
+        await next(tester);
+        await press(tester, find.byKey(const Key('signup-parent')));
+        await next(tester);
+        await next(tester);
+        expect(box('signup-user'), findsOneWidget);
+      }
+    }
   });
 
   testWidgets('roadmap is drawn as a trail with one current stop', (tester) async {
