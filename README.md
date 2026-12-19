@@ -4,16 +4,68 @@ A free, phone-first study buddy for low-income families in Brazil. Students get 
 
 It started with a field interview with Fernando, a barbershop owner in a São Paulo community. Education was the most urgent need he named. His quotes in our docs are paraphrased from field notes, not verbatim. Full context: [docs/context.md](docs/context.md). Sourced data: [docs/evidence.md](docs/evidence.md).
 
-## What the app does
+## Main features
 
-- **Sign-up in comic style:** one question per screen. You pick a character (José, Maria or Augustos), say whether you're a student or a parent, then pick your grade (6º ano to 3ª série) or add up to 5 children. The account stays on the phone; there's no server login.
-- **Starting-point check-in:** an ungraded diagnostic per grade band. It shows strong areas and areas that need help, tagged to BNCC skills or the ENEM reference framework.
-- **Trail:** a roadmap of lessons starting from what the check-in found.
-- **ENEM practice:** percentage questions built and graded by code, not by AI, so every answer shown is computed. Works offline.
-- **Study plan:** a weekly calendar built by code from the trail and practice. Days whose lesson the app doesn't have yet are written by the AI lesson server.
-- **AI lessons ("Crie sua aula com IA"):** a student or parent picks a topic, a grade and how many minutes they have. The lesson server writes a short plan grounded in BNCC skills.
-- **Parent view:** each child's results, what they're learning, and guided activities to do together.
-- **Themes and language:** Comic, Graffiti or Night, and Portuguese or English, from the top bar on every screen.
+Augustos covers math from 6º ano to the 3ª série do Ensino Médio (the ENEM year). Everything except the AI lessons works offline, and everything a person enters stays on their phone.
+
+### 1. Sign-up and sign-in (everyone)
+
+- **One question per screen, in comic style:** pick a character, say if you're a student or a parent, choose your grade or add your children, then a nickname and password. The character hops and answers in a speech bubble at each step.
+- **Characters:** José, Maria or Augustos. The one you pick replaces the eagle at the top of every page.
+- **Parents can add up to 5 children**, each with only a nickname and a grade, never a full name.
+- **The account lives only on the phone.** The password is stored as a salted hash, not as text. Nothing is sent to a server.
+- **Delete my data:** one button, with a confirmation, erases everything the app saved on the phone.
+
+### 2. Starting-point check-in (students, or parents for a child)
+
+- **Ungraded diagnostic** with questions matched to the grade band: 6º–7º ano, 8º–9º ano, or Ensino Médio in ENEM style.
+- **Optional confidence rating** on each question ("guessed", "somewhat sure", "sure"), so a lucky guess isn't counted as mastery.
+- **Honest results:** strong areas, areas that need help (worst first), and skipped areas left out of both lists.
+- **Each question is tagged** to a BNCC skill or the ENEM reference framework.
+- **Leads straight into** a lesson for the weakest area, the trail or a study plan.
+
+### 3. Learning trail
+
+- **Lessons drawn as a winding road:** done stops are green, the current one is yellow with "you are here", and the rest are locked.
+- **Built-in lessons** (for example discounts in math, and changes in water in science) with steps, materials found at home and a few questions at the end.
+
+### 4. ENEM percentage practice
+
+- **Four skills:** percent of a number, discounts, increases, and "what percent is this".
+- **Every question is generated and graded by code**, so no answer is guessed or written by AI.
+- **Wrong answer? A hint comes first.** The answer only appears after that.
+- **Badges reward effort, not just right answers.** For example, "Kept going" for getting a question right after the hint. Badges are never ranked against other people.
+- **Flag a question** for the team to review.
+- **Optional voice:** answer by speaking, and have questions read aloud in Brazilian Portuguese, after a microphone privacy notice. Typing always works.
+
+### 5. Study plan ("Meu plano de estudo")
+
+- **You choose the topic, minutes per day and number of days.** The app builds the calendar by code, starting with what the check-in said needs help.
+- **Days use the lessons and practice already in the app.** A day whose lesson the app doesn't have is written by the AI lesson server when you open it.
+- **Progress is kept:** "Day 3 of 7 · continue".
+
+### 6. AI lessons ("Crie sua aula com IA")
+
+- **Pick a topic** (percentages, fractions, decimals, area and perimeter, equations, measurement), a grade and a time. A short lesson comes back with steps, a home activity using cheap things from home, and 3 check questions with answers.
+- **Grounded in the curriculum:** it uses BNCC skills for your grade band. If nothing in your grade covers the topic, it uses an earlier grade as a review or another official source, and says which one.
+- **When a topic isn't covered,** the app says so in plain words and offers your other weak areas instead.
+- **ENEM and price topics compare two competing offers** (for example, 20% then 10% off against 30% off at once) and ask the student to choose the better deal.
+
+### 7. Parent portal
+
+- **Overview for each child:** last check-in results, strong areas and areas that need help, and a button to retake the check-in.
+- **Progress by topic.**
+- **"Plan a lesson":** pick a topic and the time you have (for example 15 minutes). You get a step-by-step lesson to teach at home: the built-in one, or one generated by AI from the BNCC.
+
+### 8. Question bank
+
+- **Save practice questions** to come back to later.
+- **Links to the official INEP exams and answer keys.**
+
+### 9. Looks and language
+
+- **Three comic themes:** Comic, Graffiti and Night (dark). The background is a favela drawn in code, so it uses no mobile data. Animation stops when the phone asks for reduced motion.
+- **Portuguese or English** with one tap, on every screen.
 
 ## How the AI is kept safe
 
