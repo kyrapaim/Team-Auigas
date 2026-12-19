@@ -344,4 +344,26 @@ def test_prompt_carries_the_pilot_rules():
 
 
 def test_old_cached_plans_are_not_served():
-    assert json.loads(lp.Request.parse(BODY).cache_key())[0] == lp.PLAN_VERSION == 2
+    assert json.loads(lp.Request.parse(BODY).cache_key())[0] == lp.PLAN_VERSION == 3
+
+
+def test_offer_topics_must_compare_two_offers():
+    # Kyra's T10 rerun: the ENEM lesson never compared two offers.
+    assert "compare two competing offers" in lp.SYSTEM
+    assert "R$ 72 against R$ 70" in lp.SYSTEM and "R$ 144 against R$ 140" in lp.SYSTEM
+    assert "compares two competing offers" in lp.REVIEW_SYSTEM
+
+
+def test_reviewer_sees_the_topic():
+    client = FakeClient()
+    lp.make_plan(client, {**BODY, "topic": "ENEM: descontos e ofertas"})
+    sent = client.reviews[0]["messages"][0]["content"][0]["text"]
+    assert "<topic>ENEM: descontos e ofertas</topic>" in sent
+
+
+def test_a_missing_offer_comparison_gets_one_fix_round():
+    client = FakeClient(reviews_say=[["Falta comparar duas ofertas."], []])
+    plan = lp.make_plan(client, {**BODY, "topic": "ENEM: descontos e ofertas"})
+    assert plan["title"]
+    assert len(client.calls) == 2 and len(client.reviews) == 2
+    assert "Falta comparar duas ofertas" in json.dumps(client.calls[1]["messages"], ensure_ascii=False)

@@ -43,7 +43,7 @@ AI_LABEL_SOURCES = {
 
 # Bump when the prompt or the checks change, so plans saved by an older
 # version are not served again (they stay in the database, unused).
-PLAN_VERSION = 2
+PLAN_VERSION = 3
 
 # Topics the tool must not teach. It points to real services instead.
 SENSITIVE = {
@@ -237,6 +237,7 @@ Rules:
 - 3 or 4 steps; their minutes must add up exactly to the total time.
 - Percentages: say once whether a percentage is written as a plain number (10) or as a percentage (10%), and keep that convention in every example, formula, homework and answer. In a spreadsheet, a cell showing 10% already holds 0.1: multiply by it directly (=B2*C2), never divide it by 100 again. Only a plain 10 is divided by 100.
 - Successive changes: show the starting value, each new base, the product of the multipliers (e.g. 1.1 x 0.9 = 0.99) and the net change (0.99 - 1 = -0.01, so -1%). A multiplier is not the rate. Check the net rate by applying it to the starting value. Never give a rule of thumb such as "the result is close to the rates used".
+- Offers: when the topic mentions the ENEM, offers, discounts, sales or prices (oferta, desconto, promoção, preço), compare two competing offers on the same price, for example "20% off, then 10% off the new price" against "30% off at once" on R$ 100 (R$ 72 against R$ 70). Say which is cheaper and why percentages applied one after another do not simply add. Put the comparison in a step, and make one check question ask the student to choose the better offer on a different price and say why (on R$ 200: R$ 144 against R$ 140).
 - Use exact fraction equivalents (20% is exactly one fifth). Make no claims about how often something appears on the ENEM or any exam.
 - In "worked_examples", list every calculation whose result appears in the steps or the home activity: the step number (1-based), the sentence as written in the step, one arithmetic expression using only numbers, + - * / and parentheses, and its value as "answer". A percentage result is written as its number of percent: for a 1% drop, expression "(1.1 * 0.9 - 1) * 100", answer "-1%".
 - 3 check questions. For a question with a numeric answer, put in "expression" one arithmetic expression using only numbers, + - * / and parentheses whose value is the answer (for example "40 - 40 * 10 / 100"), and write that value in "answer". For a question without a numeric answer, leave "expression" empty.
@@ -333,7 +334,8 @@ Read every step, the home activity, the worked examples and the quick-check ques
 - a multiplier presented as the rate (0.99 is the factor; the change is -1%);
 - a percentage convention used inconsistently, or a spreadsheet formula that gives the wrong value for the input described (a cell showing 10% holds 0.1, so =B2*C2/100 is wrong for it);
 - a claim the plan cannot support, such as how often a topic appears on the ENEM;
-- an answer key that disagrees with its own question.
+- an answer key that disagrees with its own question;
+- when <topic> mentions the ENEM, offers, discounts, sales or prices: no step that compares two competing offers on the same price and says which is cheaper, or no check question asking the student to choose the better offer and justify it.
 
 Do not report style, length or wording preferences. For each problem, say where it is, what is wrong, and the corrected sentence. If there are no problems, return an empty list."""
 
@@ -345,6 +347,7 @@ def review_plan(client: anthropic.Anthropic, req: Request, plan: dict) -> list[s
              ("title", "objective", "steps", "home_activity", "worked_examples", "check_questions")}
     content = [{"type": "text", "text": (
         f"<grade>{req.grade}</grade>\n<audience>{req.audience}</audience>\n<lang>{req.lang}</lang>\n"
+        f"<topic>{req.topic}</topic>\n"
         f"<plan>\n{json.dumps(shown, ensure_ascii=False, indent=1)}\n</plan>")}]
     found = _ask(client, REVIEW_SYSTEM, content, REVIEW_SCHEMA)
     return [f"{p['where']}: {p['problem']} Fix: {p['fix']}" for p in found.get("problems", [])]
