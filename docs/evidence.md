@@ -159,6 +159,22 @@ The research supports Fernando's point that recruitment is starting younger.
 
 ---
 
+## 2b. Crime in the 046 DP – Perus district (SSP-SP)
+
+Official monthly counts of police reports (boletins de ocorrência), same months (January–October) in both years. 2026 is published through October only. Source: SSP-SP, *Dados Mensais* public API, fetched 2026-12-16 by `scripts/fetch_ssp.py`; stored in `data/ssp_perus.json`. The 046 DP is a police district, not the same boundary as the Perus subprefeitura.
+
+| Crime (SSP category) | Jan–Oct 2025 | Jan–Oct 2026 | Difference (cases) |
+|---|---|---|---|
+| Homicide victims (homicídio doloso) | 12 | 10 | −2 |
+| Attempted homicide | 13 | 15 | +2 |
+| Intentional bodily injury (lesão corporal dolosa) | 668 | 722 | +54 |
+| Rape, total (estupro, incl. vulnerable) | 81 | 60 | −21 |
+| Robbery, other (excl. vehicle and cargo) | 970 | 835 | −135 |
+| Vehicle robbery | 185 | 129 | −56 |
+| Theft, other | 2,063 | 1,672 | −391 |
+
+Caveats: percentages are left out on purpose, because small counts (for example 12 → 10 homicide victims) swing a lot from year to year. These are reported cases, not all crimes; a drop can mean fewer crimes or fewer reports. Fernando described a "false security" in the community (paraphrased), which makes under-reporting a real possibility. The data does **not** show recruitment of young people into crime, and it does not prove the education problem. It shows the context residents live in.
+
 ## 3. Evidence table for the pitch (interview → data → source)
 
 | Interview theme (paraphrased) | Outside data | Source |
@@ -170,6 +186,7 @@ The research supports Fernando's point that recruitment is starting younger.
 | Life in the periphery is harder | Average age at death: Perus 62, Anhanguera 58, Alto de Pinheiros 82 | Mapa da Desigualdade 2024 |
 | "Rent is one of the worst factors" | Rent burden is 61.3% of Brazil's housing deficit; 927k homes in SP state | FJP 2023 |
 | Trash is left on the ground | 96.7% of favela homes have collection, so the gap is behavior, as he says | IBGE Censo 2022 |
+| "False security": crime protects but there is assault, robbery and death | Reported violence continues: 722 intentional bodily injuries and 10 homicide victims in Jan–Oct 2026 in the 046 DP; property crime is lower than in 2025 | SSP-SP Dados Mensais, 2026 |
 | Recruitment starts younger | Entry age into trafficking fell to 12–13; 41% of adolescents killed were aged 10–13 | SciELO/ILO; FBSP 2025 |
 | Phones without real tech use; AI is too expensive | 87% of D/E users are mobile-only; only 16% use generative AI | TIC Domicílios 2025 |
 | Small businesses are "ants, resilient" | 15.6M MEIs, 4.6M of them low-income | Sebrae 2025/2026 |

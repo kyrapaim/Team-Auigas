@@ -1,0 +1,221 @@
+// Keeps the portal's state on this device across restarts: the study plan,
+// the last check-in, saved questions, and the language and theme choices.
+// Uses shared_preferences (local storage only; nothing leaves the device).
+// A plan is stored as the choices that made it, and rebuilt by code.
+import 'dart:convert';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../practice.dart';
+import 'checkins.dart';
+import 'lessons.dart';
+import 'plan.dart';
+import 'questions.dart';
+import 'student.dart';
+import 'ui.dart';
+
+const _kPlan = 'portal.plan.v1';
+const _kCheckin = 'portal.checkin.v1';
+const _kSaved = 'portal.saved.v1';
+const _kEnglish = 'portal.english.v1';
+const _kDark = 'portal.dark.v1';
+const _kPractice = 'practice.progress.v1';
+
+/// Every question that can be saved, with a stable id.
+Map<String, McQuestion> _catalog() => {
+      for (var i = 0; i < 15; i++) 'discount:$i': discountQuestion(i),
+      'mainIdea': mainIdeaQuestion,
+      for (var i = 0; i < waterQuestions.length; i++) 'water:$i': waterQuestions[i],
+    };
+
+String? questionId(McQuestion q) {
+  for (final e in _catalog().entries) {
+    if (e.value == q) return e.key;
+  }
+  return null;
+}
+
+Map<String, Object?> planToJson(StudyPlan p) => {
+      'topic': p.topic.name,
+      'goal': p.goal.name,
+      'minutes': p.minutesPerDay,
+      'days': p.daysPerWeek,
+      'skipIntro': p.skippedIntro,
+      'done': p.done,
+    };
+
+StudyPlan planFromJson(Map<String, dynamic> j) {
+  final plan = buildPlan(
+    topic: PlanTopic.values.byName(j['topic'] as String),
+    goal: PlanGoal.values.byName(j['goal'] as String),
+    minutesPerDay: j['minutes'] as int,
+    daysPerWeek: j['days'] as int,
+    skipIntro: j['skipIntro'] as bool,
+  );
+  plan.done = (j['done'] as int).clamp(0, plan.sessions.length);
+  return plan;
+}
+
+Map<String, Object?> checkinToJson(TopicResult r) => {
+      'topic': r.topic.name,
+      'asked': r.asked,
+      'answered': r.answered,
+      'right': r.right,
+      'confidences': [for (final c in r.confidences) c.name],
+    };
+
+TopicResult checkinFromJson(Map<String, dynamic> j) {
+  final r = TopicResult(Topic.values.byName(j['topic'] as String))
+    ..asked = j['asked'] as int
+    ..answered = j['answered'] as int
+    ..right = j['right'] as int;
+  r.confidences.addAll([
+    for (final c in j['confidences'] as List) Confidence.values.byName(c as String)
+  ]);
+  return r;
+}
+
+bool _listening = false;
+
+/// Loads what was saved, then saves every later change. Call once before
+/// runApp. If storage fails, the app still runs; it just forgets on restart.
+Future<void> loadPortalState() async {
+  final SharedPreferences prefs;
+  try {
+    prefs = await SharedPreferences.getInstance();
+  } catch (e) {
+    debugPrint('Portal storage unavailable: $e');
+    return;
+  }
+
+  T? read<T>(String key, T Function(dynamic) parse) {
+    final raw = prefs.getString(key);
+    if (raw == null) return null;
+    try {
+      return parse(jsonDecode(raw));
+    } catch (e) {
+      // Saved by an older or broken version: drop it rather than crash.
+      debugPrint('Ignoring saved $key: $e');
+      prefs.remove(key);
+      return null;
+    }
+  }
+
+  portalEnglish.value = prefs.getBool(_kEnglish) ?? portalEnglish.value;
+  portalDark.value = prefs.getBool(_kDark) ?? portalDark.value;
+  lastCheckin.value = read(_kCheckin,
+      (j) => [for (final r in j as List) checkinFromJson(r as Map<String, dynamic>)]);
+  myPlan.value = read(_kPlan, (j) => planFromJson(j as Map<String, dynamic>));
+  final saved = read(_kSaved, (j) {
+    final all = _catalog();
+    return [
+      for (final id in j as List)
+        if (all[id] != null) all[id]!
+    ];
+  });
+  if (saved != null) savedQuestions.value = saved;
+
+  if (_listening) return;
+  _listening = true;
+  void save(String key, Object? value) {
+    if (value == null) {
+      prefs.remove(key);
+    } else {
+      prefs.setString(key, jsonEncode(value));
+    }
+  }
+
+  myPlan.addListener(() {
+    final p = myPlan.value;
+    // Marking a day done sets the plan to null and back; skip the null blip.
+    if (p != null) save(_kPlan, planToJson(p));
+  });
+  lastCheckin.addListener(() {
+    final c = lastCheckin.value;
+    save(_kCheckin, c == null ? null : [for (final r in c) checkinToJson(r)]);
+  });
+  savedQuestions.addListener(() => save(_kSaved, [
+        for (final q in savedQuestions.value)
+          if (questionId(q) != null) questionId(q)
+      ]));
+  portalEnglish.addListener(() => prefs.setBool(_kEnglish, portalEnglish.value));
+  portalDark.addListener(() => prefs.setBool(_kDark, portalDark.value));
+}
+
+/// Loads the ENEM practice progress saved on this device, and saves it
+/// again after every round or flag. Starts empty if storage fails.
+Future<Progress> loadPracticeProgress() async {
+  final SharedPreferences prefs;
+  try {
+    prefs = await SharedPreferences.getInstance();
+  } catch (e) {
+    debugPrint('Practice storage unavailable: $e');
+    return Progress();
+  }
+  var progress = Progress();
+  final raw = prefs.getString(_kPractice);
+  if (raw != null) {
+    try {
+      progress = Progress.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (e) {
+      debugPrint('Ignoring saved practice progress: $e');
+      prefs.remove(_kPractice);
+    }
+  }
+  Progress.onChanged = (p) => prefs.setString(_kPractice, jsonEncode(p.toJson()));
+  return progress;
+}
+
+/// The "delete my data" button: empties [progress] and the portal's state
+/// in memory, then removes everything saved on this device.
+Future<void> deleteMyData(Progress progress) async {
+  progress.sessions.clear();
+  progress.flags.clear();
+  myPlan.value = null;
+  lastCheckin.value = null;
+  savedQuestions.value = [discountQuestion(0), mainIdeaQuestion];
+  portalEnglish.value = false;
+  portalDark.value = false;
+  await clearPortalState();
+}
+
+/// Deletes everything the portal and the practice saved on this device.
+Future<void> clearPortalState() async {
+  final prefs = await SharedPreferences.getInstance();
+  for (final k in [_kPlan, _kCheckin, _kSaved, _kEnglish, _kDark, _kPractice]) {
+    await prefs.remove(k);
+  }
+}
+
+/// The "delete my data" button: asks first, then deletes everything.
+Future<void> confirmDeleteMyData(BuildContext context, Progress progress) async {
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(context.tr('Apagar seus dados?', 'Delete your data?')),
+      content: Text(context.tr(
+          'Isto apaga deste aparelho: suas rodadas de prática e estrelas, as questões marcadas, seu plano de estudo, o diagnóstico, as questões salvas e as escolhas de idioma e tema. Não dá para desfazer.',
+          'This deletes from this phone: your practice rounds and stars, flagged questions, your study plan, the check-in, saved questions and the language and theme choices. It cannot be undone.')),
+      actions: [
+        TextButton(
+          key: const Key('delete-cancel'),
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: Text(context.tr('Cancelar', 'Cancel')),
+        ),
+        FilledButton(
+          key: const Key('delete-confirm'),
+          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB3261E)),
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: Text(context.tr('Apagar', 'Delete')),
+        ),
+      ],
+    ),
+  );
+  if (yes != true || !context.mounted) return;
+  final messenger = ScaffoldMessenger.of(context);
+  final done = context.tr('Pronto. Seus dados foram apagados deste aparelho.',
+      'Done. Your data was deleted from this phone.');
+  await deleteMyData(progress);
+  messenger.showSnackBar(SnackBar(content: Text(done)));
+}

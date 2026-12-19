@@ -1,2 +1,5 @@
 # Local Flutter SDK (install it separately; do not commit)
 /flutter/
+
+# macOS folder files
+.DS_Store

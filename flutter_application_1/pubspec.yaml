@@ -35,6 +35,15 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
+  speech_to_text: ^7.5.0
+  flutter_tts: ^4.2.5
+  # Shows the Figma SVG icons and recolors them for dark mode.
+  # Approved by the project owner on 2026-12-18.
+  flutter_svg: ^2.6.0
+  # Keeps the study plan, check-in, saved questions and settings on the
+  # device across restarts. Nothing is sent anywhere. Added 2026-12-18 on
+  # the owner's request to keep study plans.
+  shared_preferences: ^2.5.6
 
 dev_dependencies:
   flutter_test:
@@ -57,6 +66,22 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  # Roboto: Android's default font, so most phones in Brazil already show it.
+  # Copied from the Flutter SDK (license in assets/fonts/Roboto_LICENSE.txt).
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-Regular.ttf
+        - asset: assets/fonts/Roboto-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Roboto-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Roboto-Black.ttf
+          weight: 800
+
+  assets:
+    - assets/ssp_perus.json
+    - assets/figma/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

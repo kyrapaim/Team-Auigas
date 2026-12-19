@@ -1,121 +1,262 @@
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
-void main() {
-  runApp(const MyApp());
+import 'app_scope.dart';
+import 'assistant.dart';
+import 'practice.dart';
+import 'portal/store.dart';
+import 'portal/student.dart';
+import 'portal/ui.dart';
+import 'practice_screen.dart';
+import 'safety_data.dart';
+import 'voice.dart';
+import 'voice_consent.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await loadPortalState(); // study plan and portal data saved on this device
+  final progress = await loadPracticeProgress(); // ENEM practice, this device only
+  final data = SafetyData.fromJsonString(
+    await rootBundle.loadString('assets/ssp_perus.json'),
+  );
+  runApp(SafetyApp(
+      assistant: SafetyAssistant(data), voice: VoiceService(), progress: progress));
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class SafetyApp extends StatelessWidget {
+  SafetyApp({super.key, required this.assistant, this.voice, this.maker, Progress? progress})
+      : progress = progress ?? Progress();
 
-  // This widget is the root of your application.
+  final SafetyAssistant assistant;
+
+  /// Null disables voice (used in tests).
+  final VoiceService? voice;
+
+  /// Seeded in tests so questions are predictable.
+  final QuestionMaker? maker;
+
+  /// Practice progress, loaded from this device at startup.
+  final Progress progress;
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'Augustos',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
+        useMaterial3: true,
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      // Above the navigator, so every page can reach progress and voice.
+      builder: (context, child) => AppScope(
+        progress: progress,
+        assistant: assistant,
+        voice: voice,
+        maker: maker,
+        child: ValueListenableBuilder<bool>(
+          valueListenable: portalEnglish,
+          builder: (context, en, _) => Captions(english: en, child: child!),
+        ),
+      ),
+      // The app opens on the student portal (Figma design).
+      home: const PortalScope(child: StudentHome()),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
+class _Message {
+  _Message(this.text, {required this.fromUser});
+  final String text;
+  final bool fromUser;
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class ChatScreen extends StatefulWidget {
+  const ChatScreen({super.key, required this.assistant, this.voice});
 
-  void _incrementCounter() {
+  final SafetyAssistant assistant;
+  final VoiceService? voice;
+
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> {
+  static const _suggestions = [
+    'Como está a segurança em Perus?',
+    'Quantos roubos teve este ano?',
+    'O que eu faço em uma emergência?',
+  ];
+
+  final _controller = TextEditingController();
+  final _scroll = ScrollController();
+  final _messages = <_Message>[
+    _Message(
+      'Oi! Eu mostro dados oficiais de segurança de Perus (SSP-SP), em '
+      'linguagem simples. Não substituo a polícia, o SAMU nem a escola. '
+      'Pergunte ou toque em uma sugestão.',
+      fromUser: false,
+    ),
+  ];
+
+  bool _listening = false;
+
+  Future<void> _toggleMic() async {
+    final voice = widget.voice;
+    if (voice == null) return;
+    if (_listening) {
+      await voice.stopListening();
+      setState(() => _listening = false);
+      return;
+    }
+    if (!await confirmVoice(context, voice) || !mounted) return;
+    await voice.stopSpeaking();
+    final ok = await voice.listen((text, isFinal) {
+      if (!mounted) return;
+      _controller.text = text;
+      if (isFinal) {
+        setState(() => _listening = false);
+        _send(text);
+      }
+    });
+    if (!mounted) return;
+    if (ok) {
+      setState(() => _listening = true);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Não consegui usar o microfone. Você pode digitar a pergunta.',
+          ),
+        ),
+      );
+    }
+  }
+
+  void _send(String text) {
+    final question = text.trim();
+    if (question.isEmpty) return;
     setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+      _messages.add(_Message(question, fromUser: true));
+      _messages.add(
+        _Message(widget.assistant.reply(question), fromUser: false),
+      );
+    });
+    _controller.clear();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.animateTo(
+          _scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+        );
+      }
     });
   }
 
   @override
+  void dispose() {
+    _controller.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+      appBar: AppBar(title: const Text('Segurança em Perus')),
+      body: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            color: scheme.errorContainer,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Text(
+              SafetyAssistant.emergencyLine,
+              style: TextStyle(color: scheme.onErrorContainer),
             ),
-          ],
-        ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
+          ),
+          Expanded(
+            child: ListView.builder(
+              controller: _scroll,
+              padding: const EdgeInsets.all(12),
+              itemCount: _messages.length,
+              itemBuilder: (context, i) {
+                final m = _messages[i];
+                return Align(
+                  alignment:
+                      m.fromUser ? Alignment.centerRight : Alignment.centerLeft,
+                  child: Container(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    margin: const EdgeInsets.symmetric(vertical: 4),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: m.fromUser
+                          ? scheme.primaryContainer
+                          : scheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SelectableText(m.text),
+                        if (!m.fromUser && widget.voice != null)
+                          TextButton.icon(
+                            onPressed: () => widget.voice!.speak(m.text),
+                            icon: const Icon(Icons.volume_up),
+                            label: const Text('Ouvir'),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Wrap(
+              spacing: 8,
+              children: [
+                for (final s in _suggestions)
+                  ActionChip(label: Text(s), onPressed: () => _send(s)),
+              ],
+            ),
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _controller,
+                      onSubmitted: _send,
+                      decoration: const InputDecoration(
+                        hintText: 'Escreva sua pergunta',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  if (widget.voice != null) ...[
+                    const SizedBox(width: 8),
+                    IconButton.outlined(
+                      tooltip: _listening ? 'Parar' : 'Falar',
+                      icon: Icon(_listening ? Icons.stop : Icons.mic),
+                      onPressed: _toggleMic,
+                    ),
+                  ],
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    tooltip: 'Enviar',
+                    icon: const Icon(Icons.send),
+                    onPressed: () => _send(_controller.text),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
