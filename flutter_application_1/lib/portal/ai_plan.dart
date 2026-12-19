@@ -11,6 +11,7 @@ import 'checkins.dart' show aiTopicFor;
 import 'lessons.dart' show DiscountLesson;
 import 'parent.dart';
 import 'plan.dart' show helpTopics, lastCheckin;
+import 'read_aloud.dart';
 import 'ui.dart';
 
 /// Address of the lesson-plan server, set at build time:
@@ -315,8 +316,13 @@ class _AiLessonState extends State<AiLesson> {
         if (plan.questions.isNotEmpty)
           Gap(5, [
             SectionTitle(context.tr('Para conferir', 'Quick check')),
-            for (final (q, a) in plan.questions)
-              Text('• $q  →  $a', style: ts(11, 15, md, p.text)),
+            for (final (i, (q, a)) in plan.questions.indexed)
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: Text('• $q  →  $a', style: ts(11, 15, md, p.text))),
+                const SizedBox(width: 6),
+                ReadAloud(context.tr('$q Resposta: $a', '$q Answer: $a'),
+                    key: Key('read-check-$i')),
+              ]),
           ]),
         Text(
           context.tr('Base: ', 'Based on: ') +

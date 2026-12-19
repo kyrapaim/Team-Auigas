@@ -11,6 +11,7 @@ import 'ai_plan.dart';
 import 'checkins.dart';
 import '../practice.dart';
 import 'plan.dart';
+import 'share.dart';
 import 'store.dart';
 import 'student.dart';
 import 'ui.dart';
@@ -99,7 +100,8 @@ class ParentOverview extends StatelessWidget {
           icon: Ic.rightParent,
         ),
         if (kid != null) _KidDiagnostic(kid: kid, index: kids.indexOf(kid)),
-        if (kid != null) ..._kidWork(context, kid, topic) else ...[
+        if (kid != null) ..._kidWork(context, kid, topic),
+        if (kid != null) ..._fromOwnPhone(context, kid, kids.indexOf(kid), topic) else ...[
           Gap(6, [
             Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Expanded(child: SectionTitle(context.tr('Últimos 7 dias', 'Last 7 days'))),
@@ -212,6 +214,75 @@ List<Widget> _kidWork(BuildContext context, Kid kid,
                 'Nothing yet. When ${kid.name} takes the check-in, practices or makes a plan, it shows here.'),
             key: const Key('parent-learning-empty'),
             style: ts(11, 15, md, p.muted)),
+    ]),
+  ];
+}
+
+/// The last summary scanned from the child's own phone, and the button to
+/// scan a new one.
+List<Widget> _fromOwnPhone(BuildContext context, Kid kid, int index,
+    Widget Function(String icon, String title, String sub, Widget pill) topic) {
+  final p = context.pal;
+  ShareSummary? s;
+  try {
+    s = kid.shared == null ? null : ShareSummary.fromJson(kid.shared!);
+  } catch (_) {
+    s = null;
+  }
+  String skill(Skill k) => context.en ? skillNamesEn[k]! : skillNamesPt[k]!;
+  final update = PButton(
+      context.tr('Atualizar do celular de ${kid.name}', 'Update from ${kid.name}’s phone'),
+      key: const Key('parent-update'),
+      icon: Ic.arrow,
+      primary: false,
+      onTap: () => pushPortal(context, UpdateFromChild(kid: index)));
+  if (s == null) {
+    return [
+      Gap(6, [
+        SectionTitle(context.tr('Do celular de ${kid.name}', 'From ${kid.name}’s own phone')),
+        Text(
+            context.tr('Se ${kid.name} estuda no próprio celular, escaneie o código que aparece em “Mostrar ao responsável”.',
+                'If ${kid.name} studies on their own phone, scan the code from “Share with a parent”.'),
+            style: ts(11, 15, md, p.muted)),
+        update,
+      ]),
+    ];
+  }
+  final weak = s.weakest;
+  final help = strengths(s.checkin).help;
+  final plan = s.plan;
+  return [
+    Gap(6, [
+      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(child: SectionTitle(context.tr('Do celular de ${kid.name}', 'From ${kid.name}’s own phone'))),
+        Text(context.tr('em ${s.made}', 'as of ${s.made}'),
+            key: const Key('parent-shared-date'), style: ts(10, 13, b, p.muted)),
+      ]),
+      Row(key: const Key('parent-shared'), children: [
+        Expanded(child: Metric('${s.rounds}', context.tr('Rodadas', 'Rounds'))),
+        const SizedBox(width: 6),
+        Expanded(child: Metric('${s.questions}', context.tr('Questões', 'Questions'))),
+        const SizedBox(width: 6),
+        Expanded(
+            child: Metric(context.tr('${s.firstTry} de ${s.questions}', '${s.firstTry} of ${s.questions}'),
+                context.tr('De primeira', 'First try'))),
+      ]),
+      if (plan != null)
+        topic(Ic.bookParent, planTopicLabel(context, plan.topic),
+            context.tr('Plano de estudo · ${plan.minutes} min por dia', 'Study plan · ${plan.minutes} min a day'),
+            Pill(
+                plan.done >= plan.total
+                    ? context.tr('Concluído', 'Done')
+                    : context.tr('Dia ${plan.done + 1} de ${plan.total}', 'Day ${plan.done + 1} of ${plan.total}'),
+                warn: plan.done < plan.total)),
+      if (weak != null)
+        topic(Ic.trend, context.tr('Porcentagens', 'Percentages'),
+            context.tr('Mais erros em: ${skill(weak).toLowerCase()}', 'Most misses: ${skill(weak).toLowerCase()}'),
+            Pill(context.tr('Em prática', 'Practicing'), warn: true)),
+      for (final r in help)
+        topic(Ic.trend, topicName(context, r.topic), context.tr('Diagnóstico', 'Check-in'),
+            Pill(context.tr('Precisa de ajuda', 'Needs help'), warn: true)),
+      update,
     ]),
   ];
 }

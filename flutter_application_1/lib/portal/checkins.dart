@@ -7,6 +7,7 @@ import 'account.dart';
 import 'ai_plan.dart';
 import 'lessons.dart';
 import 'plan.dart';
+import 'read_aloud.dart';
 import 'ui.dart';
 
 /// Skill areas. The first three came first; keep their names, saved data uses them.
@@ -354,6 +355,9 @@ class _CheckinQuestionState extends State<CheckinQuestion> {
           child: Gap(5, [
             Text(topicName(context, item.topic).toUpperCase(), style: ts(9, 12, xb, p.accentText)),
             Text(context.tr(item.askPt, item.askEn), style: ts(19, 25, xb, p.text)),
+            ReadAloud(readOptions(context, context.tr(item.askPt, item.askEn), item.options),
+                key: const Key('read-question'),
+                label: context.tr('Ouvir pergunta e respostas', 'Listen to question and answers')),
             if (item.source.isNotEmpty)
               Text(context.tr('Base: ${item.source}', 'Based on: ${item.source}'),
                   key: const Key('checkin-source'), style: ts(10, 13, md, p.muted)),

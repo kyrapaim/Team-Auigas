@@ -16,9 +16,14 @@ class Question {
     required this.hintEn,
     required this.solutionPt,
     required this.solutionEn,
+    this.options = const [],
   });
 
   final Skill skill;
+
+  /// Four choices in display order: the answer and three common mistakes,
+  /// all computed by code. Empty for rounds saved before practice had choices.
+  final List<double> options;
   final String pt;
   final String en;
   final double answer;
@@ -40,6 +45,7 @@ class Question {
         'hintEn': hintEn,
         'solutionPt': solutionPt,
         'solutionEn': solutionEn,
+        'options': options,
       };
 
   static Question fromJson(Map<String, dynamic> j) => Question(
@@ -52,9 +58,16 @@ class Question {
         hintEn: j['hintEn'] as String,
         solutionPt: j['solutionPt'] as String,
         solutionEn: j['solutionEn'] as String,
+        options: [for (final o in (j['options'] as List?) ?? const []) (o as num).toDouble()],
       );
 
-  String get answerLabel => money ? 'R\$ ${fmt(answer)}' : '${fmt(answer)}%';
+  String get answerLabel => label(answer);
+
+  /// A value as shown on a choice: "R$ 36" or "25%".
+  String label(double v) => money ? 'R\$ ${fmt(v)}' : '${fmt(v)}%';
+
+  /// Index of the right choice in [options].
+  int get answerIndex => options.indexWhere((o) => (o - answer).abs() < 0.01);
 
   /// Accepts "30", "30%", "R$ 30", "30,00", "30.5" or "R$ 1.200,00".
   bool check(String input) {
@@ -118,6 +131,18 @@ class QuestionMaker {
     return min + 20 * _r.nextInt(steps + 1);
   }
 
+  /// The answer plus three wrong choices from [mistakes] (common slips),
+  /// topped up with nearby values if two slips give the same number.
+  List<double> _choices(double answer, List<double> mistakes, double step) {
+    bool same(double a, double b) => (a - b).abs() < 0.01;
+    final wrong = <double>[];
+    for (final m in [...mistakes, for (var k = 1; k <= 6; k++) ...[answer + k * step, answer - k * step]]) {
+      if (wrong.length == 3) break;
+      if (m > 0 && !same(m, answer) && !wrong.any((w) => same(w, m))) wrong.add(m);
+    }
+    return [answer, ...wrong]..shuffle(_r);
+  }
+
   Question make(Skill skill) {
     switch (skill) {
       case Skill.percentOf:
@@ -142,6 +167,8 @@ class QuestionMaker {
           hintEn: '$p% means $p out of every 100. Work out $n × $p ÷ 100.',
           solutionPt: '$n × $p ÷ 100 = ${fmt(a)}',
           solutionEn: '$n × $p ÷ 100 = ${fmt(a)}',
+          // Slips: the part that is left, ÷10 instead of ÷100, the percent itself.
+          options: _choices(a, [n - a, n * p / 10, p.toDouble()], 10),
         );
       case Skill.discount:
         final p = _pick(_percents.where((p) => p <= 50).toList());
@@ -160,6 +187,8 @@ class QuestionMaker {
           hintEn: 'First find the discount: $price × $p ÷ 100. Then take it off the price.',
           solutionPt: 'Desconto: $price × $p ÷ 100 = ${fmt(off)}. Preço: $price − ${fmt(off)} = ${fmt(a)}',
           solutionEn: 'Discount: $price × $p ÷ 100 = ${fmt(off)}. Price: $price − ${fmt(off)} = ${fmt(a)}',
+          // Slips: only the discount, the percent taken off as reais, discount added.
+          options: _choices(a, [off, (price - p).toDouble(), price + off], 10),
         );
       case Skill.increase:
         final p = _pick([10, 20, 25, 50]);
@@ -178,6 +207,8 @@ class QuestionMaker {
           hintEn: 'Find the increase: $price × $p ÷ 100. Then add it to the old price.',
           solutionPt: 'Aumento: $price × $p ÷ 100 = ${fmt(up)}. Novo preço: $price + ${fmt(up)} = ${fmt(a)}',
           solutionEn: 'Increase: $price × $p ÷ 100 = ${fmt(up)}. New price: $price + ${fmt(up)} = ${fmt(a)}',
+          // Slips: only the increase, the percent added as reais, increase taken off.
+          options: _choices(a, [up, (price + p).toDouble(), price - up], 10),
         );
       case Skill.whatPercent:
         final p = _pick(_percents);
@@ -193,6 +224,8 @@ class QuestionMaker {
           hintEn: 'Divide what he got right by the total, then multiply by 100: $part ÷ $total × 100.',
           solutionPt: '$part ÷ $total × 100 = $p%',
           solutionEn: '$part ÷ $total × 100 = $p%',
+          // Slips: the count itself, the part missed, ÷ the other way round.
+          options: _choices(p.toDouble(), [part.toDouble(), (100 - p).toDouble(), total * 100 / part], 5),
         );
     }
   }

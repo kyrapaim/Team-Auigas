@@ -13,6 +13,8 @@ import 'lessons.dart';
 import 'parent.dart';
 import 'plan.dart';
 import 'questions.dart';
+import 'read_aloud.dart';
+import 'share.dart';
 import 'store.dart';
 import 'student_ai.dart';
 import 'ui.dart';
@@ -109,6 +111,15 @@ class StudentHome extends StatelessWidget {
         ]),
         Gap(7, [
           SectionTitle(context.tr('Mais jeitos de estudar', 'More ways to study'), size: 14),
+          if (a?.role == Role.student)
+            ListCard(
+              key: const Key('student-share'),
+              icon: Ic.users,
+              title: context.tr('Mostrar ao meu responsável', 'Share with my parent'),
+              subtitle: context.tr('Um código QR com seu progresso, sem internet',
+                  'A QR code with your progress, no internet needed'),
+              onTap: () => pushPortal(context, const ShareWithParent()),
+            ),
           ValueListenableBuilder<StudyPlan?>(
             valueListenable: myPlan,
             builder: (context, plan, _) => ListCard(
@@ -677,6 +688,11 @@ class _PracticeQuestionScreenState extends State<PracticeQuestionScreen> {
                 style: ts(9, 12, xb, p.accentText)),
             Text(context.tr(q.leadPt, q.leadEn), style: ts(19, 25, xb, p.text)),
             Text(context.tr(q.askPt, q.askEn), style: ts(13, 17, md, p.text)),
+            ReadAloud(
+                readOptions(context, '${context.tr(q.leadPt, q.leadEn)} ${context.tr(q.askPt, q.askEn)}',
+                    options),
+                key: const Key('read-question'),
+                label: context.tr('Ouvir pergunta e respostas', 'Listen to question and answers')),
           ]),
         ),
         Gap(6, [
@@ -694,7 +710,7 @@ class _PracticeQuestionScreenState extends State<PracticeQuestionScreen> {
         ]),
         if (!checked)
           Note(context.tr(q.hintPt, q.hintEn), icon: Ic.starSmall)
-        else
+        else ...[
           Note(
             key: const Key('question-feedback'),
             ok
@@ -704,6 +720,14 @@ class _PracticeQuestionScreenState extends State<PracticeQuestionScreen> {
             icon: ok ? Ic.check : Ic.bookWarn,
             warn: !ok,
           ),
+          ReadAloud(
+              ok
+                  ? context.tr('Isso! ${q.whyPt}', 'That’s it! ${q.whyEn}')
+                  : context.tr('Ainda não. ${q.whyPt} A resposta é ${options[q.answer]}.',
+                      'Not yet. ${q.whyEn} The answer is ${options[q.answer]}.'),
+              key: const Key('read-answer'),
+              label: context.tr('Ouvir a resposta', 'Listen to the answer')),
+        ],
       ],
     );
   }

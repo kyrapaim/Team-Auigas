@@ -13,6 +13,18 @@ SafetyAssistant _assistant() => SafetyAssistant(
       SafetyData.fromJsonString(File('assets/ssp_perus.json').readAsStringSync()),
     );
 
+/// Taps choice [i] of the practice question on screen.
+Future<void> choose(WidgetTester tester, int i) async {
+  await tester.ensureVisible(find.byKey(Key('option-$i')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(Key('option-$i')));
+  await tester.pump();
+}
+
+/// A wrong choice that hasn't been tried yet.
+int wrongChoice(Question q, [Set<int> skip = const {}]) =>
+    [for (var i = 0; i < q.options.length; i++) i].firstWhere((i) => i != q.answerIndex && !skip.contains(i));
+
 void main() {
   test('every generated answer is a clean number and matches its solution', () {
     final maker = QuestionMaker(Random(1));
@@ -89,7 +101,7 @@ void main() {
       expect(find.text(q.pt), findsOneWidget);
       if (i == 0) {
         // Wrong first: a hint, not the answer.
-        await tester.enterText(find.byKey(const Key('answer')), fmt(q.answer + 7));
+        await choose(tester, wrongChoice(q));
         await tester.tap(find.byKey(const Key('check')));
         await tester.pump();
         expect(find.textContaining('Dica:'), findsOneWidget);
@@ -97,14 +109,17 @@ void main() {
       }
       if (i == 1) {
         // Two wrong answers: then the worked solution.
+        final tried = <int>{};
         for (var t = 0; t < 2; t++) {
-          await tester.enterText(find.byKey(const Key('answer')), fmt(q.answer + 3));
+          final w = wrongChoice(q, tried);
+          tried.add(w);
+          await choose(tester, w);
           await tester.tap(find.byKey(const Key('check')));
           await tester.pump();
         }
         expect(find.textContaining('A resposta é'), findsOneWidget);
       } else {
-        await tester.enterText(find.byKey(const Key('answer')), q.answerLabel);
+        await choose(tester, q.answerIndex);
         await tester.tap(find.byKey(const Key('check')));
         await tester.pump();
         expect(find.textContaining('Certo!'), findsOneWidget);

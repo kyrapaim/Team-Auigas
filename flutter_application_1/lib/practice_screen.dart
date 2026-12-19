@@ -4,7 +4,7 @@ import 'app_scope.dart';
 import 'portal/ui.dart';
 import 'practice.dart';
 import 'voice.dart';
-import 'voice_consent.dart';
+import 'portal/read_aloud.dart';
 
 /// English on or off for the whole app. Shared with the portal's PT/EN
 /// switch, so the safety chat follows the portal's choice.
@@ -188,30 +188,35 @@ class PracticeSession extends StatefulWidget {
 enum _Stage { asking, hinted, done }
 
 class _PracticeSessionState extends State<PracticeSession> {
-  final _controller = TextEditingController();
   final _answers = <Answered>[];
   int _index = 0;
   _Stage _stage = _Stage.asking;
   Outcome? _outcome;
-  bool _listening = false;
+
+  /// The picked choice; cleared after a wrong first try.
+  int? _choice;
+
+  /// Choices already tried and wrong on this question.
+  final _tried = <int>{};
 
   Question get _q => widget.questions[_index];
 
   void _submit() {
-    final text = _controller.text.trim();
-    if (text.isEmpty || _stage == _Stage.done) return;
-    if (parseNumber(text) == null) {
-      _snack('Escreva um número, por exemplo 30.', 'Write a number, for example 30.');
+    if (_stage == _Stage.done) return;
+    final choice = _choice;
+    if (choice == null) {
+      _snack('Escolha uma resposta primeiro.', 'Pick an answer first.');
       return;
     }
-    final right = _q.check(text);
+    final right = choice == _q.answerIndex;
     setState(() {
       if (right) {
         _outcome = _stage == _Stage.asking ? Outcome.firstTry : Outcome.withHint;
         _stage = _Stage.done;
       } else if (_stage == _Stage.asking) {
         _stage = _Stage.hinted;
-        _controller.clear();
+        _tried.add(choice);
+        _choice = null;
       } else {
         _outcome = Outcome.notYet;
         _stage = _Stage.done;
@@ -234,7 +239,8 @@ class _PracticeSessionState extends State<PracticeSession> {
       _index++;
       _stage = _Stage.asking;
       _outcome = null;
-      _controller.clear();
+      _choice = null;
+      _tried.clear();
     });
   }
 
@@ -264,44 +270,10 @@ class _PracticeSessionState extends State<PracticeSession> {
         'Thank you! The team will review this question.');
   }
 
-  Future<void> _mic() async {
-    final voice = widget.voice;
-    if (voice == null) return;
-    if (_listening) {
-      await voice.stopListening();
-      setState(() => _listening = false);
-      return;
-    }
-    if (!await confirmVoice(context, voice) || !mounted) return;
-    await voice.stopSpeaking();
-    final ok = await voice.listen((text, isFinal) {
-      if (!mounted) return;
-      final n = parseNumber(text);
-      _controller.text = n == null ? text : fmt(n);
-      if (isFinal) {
-        setState(() => _listening = false);
-        if (n == null) {
-          _snack('Não entendi um número. Você pode digitar.',
-              'I did not catch a number. You can type it.');
-        } else {
-          _submit();
-        }
-      }
-    });
-    if (!mounted) return;
-    if (ok) {
-      setState(() => _listening = true);
-    } else {
-      _snack('Não consegui usar o microfone. Você pode digitar.',
-          'I could not use the microphone. You can type.');
-    }
-  }
-
   void _snack(String pt, String en) => portalNote(context, pt, en);
 
   @override
   void dispose() {
-    _controller.dispose();
     widget.voice?.stopSpeaking();
     super.dispose();
   }
@@ -348,56 +320,28 @@ class _PracticeSessionState extends State<PracticeSession> {
           Text(context.tr(skillNamesPt[_q.skill]!, skillNamesEn[_q.skill]!),
               style: ts(12, 16, b, p.accentText)),
           Text(context.tr(_q.pt, _q.en), style: ts(18, 25, b, p.text)),
-          if (widget.voice != null)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Tap(
-                label: context.tr('Ouvir', 'Listen'),
-                onTap: () => widget.voice!.speak(_q.pt),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.volume_up, size: 18, color: p.accentText),
-                    const SizedBox(width: 5),
-                    Text(context.tr('Ouvir', 'Listen'), style: ts(12, 16, b, p.accentText)),
-                  ]),
-                ),
-              ),
+          ReadAloud(
+              readOptions(context, context.tr(_q.pt, _q.en), [for (final o in _q.options) _q.label(o)]),
+              key: const Key('read-question'),
+              label: context.tr('Ouvir pergunta e respostas', 'Listen to question and answers')),
+        ]),
+        Gap(6, [
+          for (var i = 0; i < _q.options.length; i++)
+            RadioCard(
+              key: Key('option-$i'),
+              title: _q.label(_q.options[i]),
+              // After a wrong try, that choice is marked and can't be picked again.
+              subtitle: _tried.contains(i) ? context.tr('Não é essa', 'Not this one') : null,
+              selected: done ? i == _q.answerIndex : _choice == i,
+              onTap: done || _tried.contains(i) ? () {} : () => setState(() => _choice = i),
             ),
         ]),
-        if (!done)
-          Container(
-            padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
-            decoration: cardBox(p, 13),
-            child: Row(children: [
-              Expanded(
-                child: TextField(
-                  key: const Key('answer'),
-                  controller: _controller,
-                  style: ts(16, 22, sb, p.text),
-                  cursorColor: p.primary,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  onSubmitted: (_) => _submit(),
-                  decoration: InputDecoration(
-                    border: InputBorder.none,
-                    labelText: _q.money
-                        ? context.tr('Resposta em R\$', 'Answer in R\$')
-                        : context.tr('Resposta', 'Answer'),
-                    labelStyle: ts(12, 16, md, p.muted),
-                  ),
-                ),
-              ),
-              if (widget.voice != null)
-                IconButton(
-                  tooltip: _listening ? 'Parar' : 'Falar',
-                  icon: Icon(_listening ? Icons.stop : Icons.mic, color: p.text),
-                  onPressed: _mic,
-                ),
-            ]),
-          ),
-        if (_stage == _Stage.hinted)
+        if (_stage == _Stage.hinted) ...[
           Note(context.tr('Quase! Dica: ${_q.hintPt}', 'Almost! Hint: ${_q.hintEn}'),
               icon: Ic.info, warn: true),
+          ReadAloud(context.tr('Quase! Dica: ${_q.hintPt}', 'Almost! Hint: ${_q.hintEn}'),
+              label: context.tr('Ouvir a dica', 'Listen to the hint')),
+        ],
         if (done)
           Container(
             padding: const EdgeInsets.all(12),
@@ -413,6 +357,15 @@ class _PracticeSessionState extends State<PracticeSession> {
               style: ts(13, 19, sb, _outcome == Outcome.notYet ? p.warnText : p.mintText),
             ),
           ),
+        if (done)
+          ReadAloud(
+              _outcome == Outcome.notYet
+                  ? context.tr('Ainda não. A resposta é ${_q.answerLabel}. ${_q.solutionPt}',
+                      'Not yet. The answer is ${_q.answerLabel}. ${_q.solutionEn}')
+                  : context.tr('Certo! ${_q.answerLabel}. ${_q.solutionPt}',
+                      'Right! ${_q.answerLabel}. ${_q.solutionEn}'),
+              key: const Key('read-answer'),
+              label: context.tr('Ouvir a resposta', 'Listen to the answer')),
       ],
     );
   }

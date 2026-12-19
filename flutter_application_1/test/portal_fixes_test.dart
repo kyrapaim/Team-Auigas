@@ -20,13 +20,25 @@ SafetyAssistant _assistant() => SafetyAssistant(
 /// Answers every question in the round right, then shows the result.
 Future<void> _playRound(WidgetTester tester, List<Question> qs) async {
   for (final q in qs) {
-    await tester.enterText(find.byKey(const Key('answer')), q.answerLabel);
+    await choose(tester, q.answerIndex);
     await tester.tap(find.byKey(const Key('check')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('next')));
     await tester.pumpAndSettle();
   }
 }
+
+/// Taps choice [i] of the practice question on screen.
+Future<void> choose(WidgetTester tester, int i) async {
+  await tester.ensureVisible(find.byKey(Key('option-$i')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(Key('option-$i')));
+  await tester.pump();
+}
+
+/// A wrong choice that hasn't been tried yet.
+int wrongChoice(Question q, [Set<int> skip = const {}]) =>
+    [for (var i = 0; i < q.options.length; i++) i].firstWhere((i) => i != q.answerIndex && !skip.contains(i));
 
 void main() {
   setUp(() => portalEnglish.value = false);
@@ -84,8 +96,10 @@ void main() {
     expect(check.bottom, greaterThan(844 - 300)); // would be under the keyboard
     expect(lifted.bottom, lessThanOrEqualTo(844 - 300)); // now above it
 
-    // And it still works there.
-    await tester.enterText(find.byKey(const Key('answer')), expected.first.answerLabel);
+    // Practice has no typing now, so close the keyboard and answer.
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    await choose(tester, expected.first.answerIndex);
     await tester.tap(find.byKey(const Key('check')));
     await tester.pump();
     expect(find.textContaining('Certo!'), findsOneWidget);
