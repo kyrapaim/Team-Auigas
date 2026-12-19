@@ -131,6 +131,9 @@ List<PlanStep> gapSteps(List<Topic> gaps) {
       Topic.algebra => ('Álgebra e equações', 'Algebra and equations'),
       Topic.geometry => ('Geometria e medidas', 'Geometry and measures'),
       Topic.data => ('Estatística e probabilidade', 'Statistics and probability'),
+      Topic.matter => ('Ciências: matéria e energia', 'Science: matter and energy'),
+      Topic.life => ('Ciências: vida e evolução', 'Science: life and evolution'),
+      Topic.earth => ('Ciências: Terra e Universo', 'Science: Earth and the universe'),
       _ => ('', ''),
     };
     steps.add(PlanStep(
