@@ -53,7 +53,7 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('checkin-start')));
     await tester.tap(find.byKey(const Key('checkin-start')));
     await tester.pumpAndSettle();
-    expect(find.text('DIAGNÓSTICO · CIÊNCIAS'), findsOneWidget);
+    expect(find.text('PONTO DE PARTIDA · CIÊNCIAS'), findsOneWidget);
     expect(find.text(science67.first.askPt), findsOneWidget);
 
     for (final q in science67) {

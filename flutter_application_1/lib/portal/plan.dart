@@ -392,23 +392,23 @@ class _PlanMakerState extends State<PlanMaker> {
         if (topic == PlanTopic.gaps)
           Note(
               context.tr(
-                  'Começa pelo que o diagnóstico mostrou: ${gaps.map((t) => topicName(context, t)).join(', ')}.',
-                  'Starts with what your check-in showed: ${gaps.map((t) => topicName(context, t)).join(', ')}.'),
+                  'Começa pelo que seu ponto de partida mostrou: ${gaps.map((t) => topicName(context, t)).join(', ')}.',
+                  'Starts with what your starting point showed: ${gaps.map((t) => topicName(context, t)).join(', ')}.'),
               key: const Key('plan-gaps-note'),
               icon: Ic.check,
               small: true)
         else if (checkin != null && topic == PlanTopic.percentages)
           Note(
-              context.tr('Seu diagnóstico entra no plano.', 'Your check-in is used in the plan.'),
+              context.tr('Seu ponto de partida entra no plano.', 'Your starting point is used in the plan.'),
               icon: Ic.check,
               small: true)
         else
           Tap(
-            label: context.tr('Fazer o diagnóstico antes', 'Take the check-in first'),
+            label: context.tr('Descobrir meu ponto de partida antes', 'Find my starting point first'),
             onTap: () => pushPortal(context, const CheckinStart()),
             child: Text(
-                context.tr('Quer pular o que já sabe? Faça o diagnóstico antes.',
-                    'Want to skip what you already know? Take the check-in first.'),
+                context.tr('Quer pular o que já sabe? Descubra seu ponto de partida antes.',
+                    'Want to skip what you already know? Find your starting point first.'),
                 style: ts(11, 15, b, p.accentText).copyWith(
                     decoration: TextDecoration.underline, decorationColor: p.accentText)),
           ),
@@ -539,8 +539,8 @@ class PlanView extends StatelessWidget {
         if (saved) Segments(total: plan.sessions.length, done: plan.done),
         if (plan.skippedIntro)
           Note(
-              context.tr('Você acertou porcentagens no diagnóstico, então o plano começa pelos descontos.',
-                  'You got percentages right in the check-in, so the plan starts with discounts.'),
+              context.tr('Você acertou porcentagens no seu ponto de partida, então o plano começa pelos descontos.',
+                  'You got percentages right in your starting point, so the plan starts with discounts.'),
               icon: Ic.check,
               small: true),
         Gap(7, [for (var i = 0; i < plan.sessions.length; i++) session(i, plan.sessions[i])]),

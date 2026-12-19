@@ -277,7 +277,7 @@ class _AiLessonState extends State<AiLesson> {
                 iconSize: weak ? 15 : 19,
                 title: context.tr(t.pt, t.en),
                 subtitle: weak
-                    ? context.tr('O diagnóstico mostrou que vale treinar', 'Your check-in says this needs practice')
+                    ? context.tr('Seu ponto de partida mostrou que vale treinar', 'Your starting point shows this needs practice')
                     : context.tr('Aula com IA · ${widget.minutes} min', 'AI lesson · ${widget.minutes} min'),
                 onTap: () => Navigator.of(context).pushReplacement(MaterialPageRoute(
                     builder: (_) => PortalScope(

@@ -167,7 +167,7 @@ class StudentHome extends StatelessWidget {
           ListCard(
             key: const Key('student-checkin'),
             icon: Ic.signal,
-            title: context.tr('Diagnóstico rápido', 'Quick subject check-in'),
+            title: context.tr('Meu ponto de partida', 'My starting point'),
             subtitle: context.tr('Descubra por onde começar, sem nota',
                 'Find where to start, without a grade'),
             onTap: () => pushPortal(context, const CheckinStart()),

@@ -168,7 +168,7 @@ void main() {
 
     expect(account.value!.kids.map((k) => '${k.name}:${k.grade}'), ['Lia:7', 'Davi:9']);
     expect(find.text('Lia · 7º ano'), findsOneWidget);
-    expect(find.text('Lia ainda não fez o diagnóstico.'), findsOneWidget);
+    expect(find.text('Lia ainda não descobriu o ponto de partida.'), findsOneWidget);
 
     await tester.tap(find.descendant(of: find.byKey(const Key('parent-kids')), matching: find.text('Davi')));
     await tester.pumpAndSettle();

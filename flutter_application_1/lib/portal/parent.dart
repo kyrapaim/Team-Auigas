@@ -206,12 +206,12 @@ List<Widget> _kidWork(BuildContext context, Kid kid,
             context.tr('Mais erros em: ${skill(weak).toLowerCase()}', 'Most misses: ${skill(weak).toLowerCase()}'),
             Pill(context.tr('Em prática', 'Practicing'), warn: true)),
       for (final r in help)
-        topic(Ic.trend, topicName(context, r.topic), context.tr('Diagnóstico', 'Check-in'),
+        topic(Ic.trend, topicName(context, r.topic), context.tr('Ponto de partida', 'Starting point'),
             Pill(context.tr('Precisa de ajuda', 'Needs help'), warn: true)),
       if (plan == null && weak == null && help.isEmpty)
         Text(
-            context.tr('Ainda nada. Quando ${kid.name} fizer o diagnóstico, praticar ou montar um plano, aparece aqui.',
-                'Nothing yet. When ${kid.name} takes the check-in, practices or makes a plan, it shows here.'),
+            context.tr('Ainda nada. Quando ${kid.name} descobrir o ponto de partida, praticar ou montar um plano, aparece aqui.',
+                'Nothing yet. When ${kid.name} finds their starting point, practices or makes a plan, it shows here.'),
             key: const Key('parent-learning-empty'),
             style: ts(11, 15, md, p.muted)),
     ]),
@@ -280,7 +280,7 @@ List<Widget> _fromOwnPhone(BuildContext context, Kid kid, int index,
             context.tr('Mais erros em: ${skill(weak).toLowerCase()}', 'Most misses: ${skill(weak).toLowerCase()}'),
             Pill(context.tr('Em prática', 'Practicing'), warn: true)),
       for (final r in help)
-        topic(Ic.trend, topicName(context, r.topic), context.tr('Diagnóstico', 'Check-in'),
+        topic(Ic.trend, topicName(context, r.topic), context.tr('Ponto de partida', 'Starting point'),
             Pill(context.tr('Precisa de ajuda', 'Needs help'), warn: true)),
       update,
     ]),
@@ -301,13 +301,13 @@ class _KidDiagnostic extends StatelessWidget {
     if (results == null) {
       return InfoCard(
         key: const Key('parent-diagnostic'),
-        eyebrow: context.tr('DIAGNÓSTICO', 'CHECK-IN'),
+        eyebrow: context.tr('PONTO DE PARTIDA', 'STARTING POINT'),
         radius: 13,
         children: [
-          Text(context.tr('${kid.name} ainda não fez o diagnóstico.',
-                  '${kid.name} hasn’t taken the check-in yet.'),
+          Text(context.tr('${kid.name} ainda não descobriu o ponto de partida.',
+                  '${kid.name} hasn’t found their starting point yet.'),
               style: ts(13, 17, b, p.text)),
-          PButton(context.tr('Fazer o diagnóstico com ${kid.name}', 'Take the check-in with ${kid.name}'),
+          PButton(context.tr('Descobrir o ponto de partida com ${kid.name}', 'Find the starting point with ${kid.name}'),
               key: const Key('parent-diagnostic-start'),
               icon: Ic.arrow,
               vertical: 9,
@@ -320,7 +320,7 @@ class _KidDiagnostic extends StatelessWidget {
         rs.isEmpty ? '—' : rs.map((r) => topicName(context, r.topic)).join(' · ');
     return InfoCard(
       key: const Key('parent-diagnostic'),
-      eyebrow: context.tr('DIAGNÓSTICO DE ${kid.name.toUpperCase()}', '${kid.name.toUpperCase()}’S CHECK-IN'),
+      eyebrow: context.tr('PONTO DE PARTIDA DE ${kid.name.toUpperCase()}', '${kid.name.toUpperCase()}’S STARTING POINT'),
       radius: 13,
       children: [
         Text(context.tr('Forte em', 'Strong in'), style: ts(11, 15, b, p.mintText)),
@@ -328,9 +328,9 @@ class _KidDiagnostic extends StatelessWidget {
         Text(context.tr('Precisa de ajuda em', 'Needs help with'), style: ts(11, 15, b, p.warnText)),
         Text(list(split.help), key: const Key('parent-help'), style: ts(12, 16, b, p.text)),
         Tap(
-          label: context.tr('Refazer o diagnóstico', 'Retake the check-in'),
+          label: context.tr('Refazer o ponto de partida', 'Redo the starting point'),
           onTap: take,
-          child: Text(context.tr('Refazer o diagnóstico', 'Retake the check-in'),
+          child: Text(context.tr('Refazer o ponto de partida', 'Redo the starting point'),
               style: ts(11, 15, b, p.accentText).copyWith(decoration: TextDecoration.underline)),
         ),
       ],
@@ -363,7 +363,7 @@ class ProgressByTopic extends StatelessWidget {
           }(),
       for (final r in kid.results ?? const <TopicResult>[])
         if (r.answered > 0)
-          card(context.tr('DIAGNÓSTICO', 'CHECK-IN'), topicName(context, r.topic), r.right, r.answered,
+          card(context.tr('PONTO DE PARTIDA', 'STARTING POINT'), topicName(context, r.topic), r.right, r.answered,
               r.right == r.answered
                   ? context.tr('Acertou tudo o que respondeu.', 'Got everything answered right.')
                   : context.tr('Vale revisar este tema.', 'Worth reviewing this area.')),
@@ -384,8 +384,8 @@ class ProgressByTopic extends StatelessWidget {
         ),
         if (cards.isEmpty)
           Note(
-              context.tr('Ainda não há prática nem diagnóstico de ${kid.name} neste celular.',
-                  'No practice or check-in from ${kid.name} on this phone yet.'),
+              context.tr('Ainda não há prática nem ponto de partida de ${kid.name} neste celular.',
+                  'No practice or starting point from ${kid.name} on this phone yet.'),
               key: const Key('progress-empty'),
               icon: Ic.lock,
               small: true)

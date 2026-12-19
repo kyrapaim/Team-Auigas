@@ -290,14 +290,14 @@ class _CheckinStartState extends State<CheckinStart> {
       darkBack: true,
       gap: 14,
       actions: [
-        PButton(context.tr('Começar diagnóstico', 'Start check-in'),
+        PButton(context.tr('Começar', 'Start'),
             key: const Key('checkin-start'),
             icon: Ic.arrow,
             vertical: 11,
             onTap: () {
               if (subject == 2) {
-                portalNote(context, 'Nesta versão, Português ainda não tem diagnóstico.',
-                    'In this version, Portuguese doesn’t have a check-in yet.');
+                portalNote(context, 'Nesta versão, Português ainda não tem ponto de partida.',
+                    'In this version, Portuguese doesn’t have a starting point yet.');
                 return;
               }
               pushPortal(context,
@@ -311,7 +311,7 @@ class _CheckinStartState extends State<CheckinStart> {
       ],
       children: [
         PageIntro(
-          eyebrow: context.tr('DIAGNÓSTICO SEM NOTA', 'UNGRADED CHECK-IN'),
+          eyebrow: context.tr('PONTO DE PARTIDA · SEM NOTA', 'STARTING POINT · NO GRADE'),
           title: context.tr('Encontre seu ponto de partida', 'Find your starting point'),
           subtitle: context.tr('Mostre o que já sabe e como se sente na matéria.',
               'Show what you know and how comfortable you feel.'),
@@ -446,8 +446,8 @@ class _CheckinQuestionState extends State<CheckinQuestion> {
       children: [
         PageIntro(
           eyebrow: widget.science
-              ? context.tr('DIAGNÓSTICO · CIÊNCIAS', 'CHECK-IN · SCIENCE')
-              : context.tr('DIAGNÓSTICO · MATEMÁTICA', 'CHECK-IN · MATH'),
+              ? context.tr('PONTO DE PARTIDA · CIÊNCIAS', 'STARTING POINT · SCIENCE')
+              : context.tr('PONTO DE PARTIDA · MATEMÁTICA', 'STARTING POINT · MATH'),
           title: context.tr('O que você já sabe?', 'What do you know so far?'),
           subtitle: context.tr('Responda do seu jeito. Não vale nota.',
               'Do your best. This isn’t graded.'),
