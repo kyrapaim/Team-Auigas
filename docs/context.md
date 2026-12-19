@@ -126,3 +126,42 @@ Evidence should be shown as a table: **interview theme → outside data that con
 
 ## Tone
 Clear, simple and direct, centered on the reality of people living in the periphery. No technical jargon, no paternalistic tone. Give the residents a voice before explaining the solution. Final deliverables in English.
+
+## Storytelling guidance (course material, for the pitch deck)
+
+Source: course assignment page (CIS4930, "Before we build: Storytelling"), seen as screenshots. The assignment itself is a separate deliverable: a LinkedIn post about the hackathon experience, told as a story and not a task list. It starts the author's professional story and should show responsible AI use, collaboration across cultures, and technology that matters to real people.
+
+Principles to apply to the deck:
+- People remember stories, not specs. Data informs; stories move people to act.
+- Keep the human element: every feature traces back to a real person and a real need.
+- Use a simple arc: a person, their problem, and what changes for them.
+
+Suggested story outline (also useful for the deck's opening and close):
+1. **Hook (1–2 sentences):** open with a moment that grabs attention.
+2. **Emotional connection:** one person, moment or conversation that made the experience real, and how it felt.
+3. **Lesson or takeaway:** how the experience changed us, and something for the audience to think about.
+
+Notes:
+- The course's examples (a São Paulo trip, a mother in another community) are **examples of format, not our facts**. Do not reuse them. Our human moment must come from our own field notes (Fernando's interview) and be labeled as paraphrased.
+- The LinkedIn post is a personal assignment. It is not part of the pitch deck unless the team decides otherwise.
+
+## Final pivots (team direction, 2026-12-16; pending a v6 Mission Package)
+
+Source: the team's message plus a Miro board table ("One platform: two interconnected experiences"). Where this conflicts with E3_MISSION_PACKAGE.md v5, this section is the newer direction, but v5 has not been updated yet.
+
+**App flow**
+- Students see lesson plans and PDFs, can generate practice problems and exams, receive personalized explanations, track academic progress, and study independently.
+- Parents of young children see the subjects their child is learning and how to teach them at home: understand what the child is learning, learn how to explain difficult concepts, receive guided teaching instructions, identify where the child struggles, monitor development, and access activities to do together.
+
+**Future plans (intention, not an agreement)**
+- Hand the project to 42 to continue development. It would give 42 students a real project for project-based learning with visible results in the community.
+- The team would give 42 documentation: ideas, progress so far, and instructions for getting free AI tokens.
+- [Unknown] Whether 42 has agreed. Do not present it as a partnership until it is confirmed.
+
+**Open questions raised by this pivot** (not yet answered)
+- Generating problems and exams needs an AI model, which changes the earlier "curated, no LLM" demo rule. Needs a free-tier key, guardrails against wrong math, and a decision on who may generate exams (teacher vs student).
+- Tracking a child's progress and struggles means storing data about a minor, which conflicts with "no account, everything on the device". Needs a privacy design.
+- "Parents of young children" may conflict with the earlier student age of about 11–14.
+- Whether "Dream → Path" stays, since the pivot does not mention it.
+- Where lesson PDFs come from, and their license.
+- Free-token instructions must follow each provider's terms, and keys must never be committed to the repo.
