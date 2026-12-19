@@ -16,6 +16,48 @@ Be ready for this question.
 
 **Short answer:** yes, the AI makes lessons. The learning path is a **study plan built by code** from what the student needs, drawn as the student's trail, and the AI fills in the lessons for the days the app doesn't already have. That's on purpose: the plan's order and the math answers stay predictable, and the AI does the part it's good at, explaining.
 
+## Every feature, and where the demo shows it
+
+Tick each one off as you rehearse. "Extra" means it's in the extras at the end, if there's time.
+
+| # | Feature | Where |
+|---|---|---|
+| | **Accounts and privacy** | |
+| 1 | Comic-style sign-up, one question per screen, with José, Maria or Augustos | Step 1 |
+| 2 | Parent accounts with up to 5 children, nickname and grade only | Step 1 (made beforehand) |
+| 3 | Stays signed in until **Sign out**, back on the same child | Step 1 |
+| 4 | Accounts live only on the phone, password stored as a hash, no users table on a server | Step 1 (say it) |
+| 5 | **Delete my data** | Extra |
+| | **Finding where to start** | |
+| 6 | Starting point in math: 6 ungraded questions per grade band, tagged to the BNCC or ENEM | Step 2 (optional) |
+| 7 | Starting point in science: the three BNCC science areas | Step 2 |
+| 8 | "How sure were you?" rating | Step 2 |
+| 9 | Honest results, with math and science kept side by side | Step 2 |
+| | **Learning** | |
+| 10 | Study plan, built by code from the starting point | Step 5 |
+| 11 | My trail: the plan as a road, with real progress | Step 5 |
+| 12 | AI lessons for students | Step 4 |
+| 13 | AI days in the plan | Step 5 |
+| 14 | Built-in lessons: discounts and "Where does the water go?" | Extra (also the offline fallback) |
+| 15 | ENEM practice: multiple choice made by code, hint first | Step 3 |
+| 16 | Badges for effort, never ranked; **flag a question** | Step 3 (badges), Extra (flag) |
+| 17 | Question bank and links to INEP exams | Extra |
+| | **Accessibility** | |
+| 18 | Read aloud on questions, choices, hints and answers | Steps 2, 3 and 4 |
+| 19 | Portuguese or English | Step 9 |
+| 20 | Three comic themes, background drawn in code, reduced motion | Step 9 |
+| | **Parents** | |
+| 21 | Parent portal for each child | Step 6 |
+| 22 | One phone, several children, "Who is studying" switcher | Steps 2 and 6 |
+| 23 | AI home lessons for parents | Step 7 |
+| 24 | Share by QR or text code, no name, no password, no server | Step 8 |
+| | **Behind the scenes** | |
+| 25 | AI checks: code recalculates the math, a second AI call checks the rules, one rewrite | Step 4 (say it) |
+| 26 | Offline fallback when the AI can't answer | "If something goes wrong" |
+| 27 | Lesson server and Supabase: curriculum skills and saved lessons, never names or results | "Questions to be ready for" |
+
+**Not built yet:** Portuguese has no starting point or lessons, and the science lessons beyond the water lesson are missing. Say so if asked.
+
 ## Before the demo
 
 **The setup**
@@ -118,6 +160,13 @@ On Lia's page → **Create a home lesson**.
 
 - Switch **PT / EN** and change the theme (**Comic, Graffiti, Night**).
 - **Say:** "Everything except the AI lessons works offline. The background is drawn in code, so it costs no data."
+
+### 10. Extras, if there's time
+
+- **Built-in lesson:** Student portal → **Roadmaps and lesson plans** → **Science** opens "Where does the water go?". It works with no internet.
+- **Flag a question:** in practice, tap the flag at the top of a question and pick a reason.
+- **Question bank:** Student portal → **Question bank**. Show the saved questions and the links to the official INEP exams.
+- **Delete my data:** at the bottom of the Student portal, tap **Delete my data from this phone** to show the confirmation, then **cancel**. Confirming it erases the demo accounts on the phone.
 
 ## If something goes wrong
 
