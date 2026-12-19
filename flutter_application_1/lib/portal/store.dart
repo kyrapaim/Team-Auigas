@@ -180,6 +180,7 @@ Future<void> deleteMyData(Progress progress) async {
   lastCheckin.value = null;
   account.value = null;
   signedIn.value = false;
+  welcoming.value = false;
   activeKid.value = 0;
   savedQuestions.value = [discountQuestion(0), mainIdeaQuestion];
   portalEnglish.value = false;
