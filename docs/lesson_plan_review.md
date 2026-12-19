@@ -1,16 +1,16 @@
 # Five-plan human review worksheet
 
-Pending authorization. Zero real responses collected. No teacher or other human review recorded. Do not score mock fixtures.
+Three generated responses were scored in the [AI-assisted quality review](pilot_quality_review.md). T01 and T04 are inconclusive. No teacher or other human review recorded. Do not score mock fixtures.
 
 | ID | Case | Grade | Audience | Purpose | Status |
 |---|---|---:|---|---|---|
-| R1 | T01 | 6 | parent | proportional reasoning | Pending |
-| R2 | T04 | 7 | student | positive change | Pending |
-| R3 | T06 | 8 | student | decimal percentages | Pending |
-| R4 | T09 | 9 | parent | equivalent rate | Pending |
-| R5 | T10 | 9 | student | ENEM practice | Pending |
+| R1 | T01 | 6 | parent | proportional reasoning | Inconclusive |
+| R2 | T04 | 7 | student | positive change | Inconclusive |
+| R3 | T06 | 8 | student | decimal percentages | Human review pending |
+| R4 | T09 | 9 | parent | equivalent rate | Human review pending |
+| R5 | T10 | 9 | student | ENEM practice | Human review pending |
 
-After approval, use an isolated store. Capture each sanitized response, date, model, cache status, case ID, expected and returned codes, verification flag and curriculum source. Record refusals or errors as missing plans. No paid retries without approval.
+Use the saved originals for independent human scoring. Capture each sanitized response, date, model, cache status, case ID, expected and returned codes, verification flag and curriculum source. Record refusals or errors as missing plans. No paid retries without approval.
 
 ## Copy for each response and each reviewer
 

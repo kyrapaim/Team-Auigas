@@ -9,7 +9,7 @@ Baseline and final python -m pytest -q server/tests both passed 33/33 with loopb
 ## Pending decisions and risks
 
 - No shared writes. Live schema, conflicts and before-images unknown. Inspect and compare only the four listed keys before seeking write approval. See curriculum_maintenance.md.
-- No paid calls or human reviews. Proposed first batch R1–R5, five isolated requests, no paid retries. Cost unknown. Confirm a configured provider and authorization before running. Recompute answers manually and record teacher availability.
+- [Follow-up quality review](pilot_quality_review.md) covers three saved plans and two inconclusive attempts. Human scoring remains pending.
 - No official ENEM grade mapping. Keep the task contextual until Howard and owner agree how to represent the matrix. Confirm edition and permissions first.
 - No implementation changes. Review the free-text cache risk in ai_safety_and_messages.md. Labels should distinguish summaries from official text.
 - No expansion until the owner reviews the evidence and approves. Full coverage report deferred to that phase.
