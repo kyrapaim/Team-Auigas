@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../practice.dart';
 import 'account.dart';
 import 'checkins.dart';
+import 'comic.dart';
 import 'lessons.dart';
 import 'plan.dart';
 import 'questions.dart';
@@ -21,6 +22,7 @@ const _kCheckin = 'portal.checkin.v1';
 const _kSaved = 'portal.saved.v1';
 const _kEnglish = 'portal.english.v1';
 const _kDark = 'portal.dark.v1';
+const _kComic = 'portal.comic.v1';
 const _kPractice = 'practice.progress.v1';
 const _kAccount = 'portal.account.v1';
 
@@ -108,6 +110,10 @@ Future<void> loadPortalState() async {
 
   portalEnglish.value = prefs.getBool(_kEnglish) ?? portalEnglish.value;
   portalDark.value = prefs.getBool(_kDark) ?? portalDark.value;
+  final comic = prefs.getString(_kComic);
+  if (comic != null && ComicTheme.values.any((t) => t.name == comic)) {
+    portalComic.value = ComicTheme.values.byName(comic);
+  }
   lastCheckin.value = read(_kCheckin,
       (j) => [for (final r in j as List) checkinFromJson(r as Map<String, dynamic>)]);
   account.value = read(_kAccount, (j) => Account.fromJson(j as Map<String, dynamic>));
@@ -147,6 +153,7 @@ Future<void> loadPortalState() async {
       ]));
   portalEnglish.addListener(() => prefs.setBool(_kEnglish, portalEnglish.value));
   portalDark.addListener(() => prefs.setBool(_kDark, portalDark.value));
+  portalComic.addListener(() => prefs.setString(_kComic, portalComic.value.name));
 }
 
 /// Loads the ENEM practice progress saved on this device, and saves it
@@ -187,13 +194,14 @@ Future<void> deleteMyData(Progress progress) async {
   savedQuestions.value = [discountQuestion(0), mainIdeaQuestion];
   portalEnglish.value = false;
   portalDark.value = false;
+  portalComic.value = ComicTheme.gibi;
   await clearPortalState();
 }
 
 /// Deletes everything the portal and the practice saved on this device.
 Future<void> clearPortalState() async {
   final prefs = await SharedPreferences.getInstance();
-  for (final k in [_kPlan, _kCheckin, _kSaved, _kEnglish, _kDark, _kPractice, _kAccount]) {
+  for (final k in [_kPlan, _kCheckin, _kSaved, _kEnglish, _kDark, _kComic, _kPractice, _kAccount]) {
     await prefs.remove(k);
   }
 }

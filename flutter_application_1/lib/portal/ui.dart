@@ -1,13 +1,39 @@
-// Shared look for the study portal screens, built from the Figma file
-// "Project-Pitch" (sections Student portal, Parent portal, Lessons &
-// roadmaps, Subject check-ins). Colors, sizes and radii are the design's.
+// Shared look for the study portal screens. Layout and sizes come from the
+// Figma file "Project-Pitch"; colors, ink outlines, hard shadows and the
+// drawn favela come from Pedro's comic sign-up (comic.dart), so every screen
+// matches it. Three themes: Comic (gibi), Graffiti (grafite) and Night (noite).
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'account.dart' show myAvatar;
+import 'comic.dart';
+
 /// App-wide portal settings: language (PT or EN) and dark mode.
 final ValueNotifier<bool> portalEnglish = ValueNotifier<bool>(false);
 final ValueNotifier<bool> portalDark = ValueNotifier<bool>(false);
+
+/// The comic theme for every screen. Night is the dark one, so [portalDark]
+/// and this stay in step whichever one changes.
+final ValueNotifier<ComicTheme> portalComic = _linkedComic();
+
+ValueNotifier<ComicTheme> _linkedComic() {
+  final comic = ValueNotifier<ComicTheme>(portalDark.value ? ComicTheme.noite : ComicTheme.gibi);
+  comic.addListener(() => portalDark.value = comic.value == ComicTheme.noite);
+  portalDark.addListener(() {
+    if (portalDark.value != (comic.value == ComicTheme.noite)) {
+      comic.value = portalDark.value ? ComicTheme.noite : ComicTheme.gibi;
+    }
+  });
+  return comic;
+}
+
+/// Name of each theme on its button.
+String comicThemeName(BuildContext context, ComicTheme t) => switch (t) {
+  ComicTheme.gibi => context.tr('Gibi', 'Comic'),
+  ComicTheme.grafite => context.tr('Grafite', 'Graffiti'),
+  ComicTheme.noite => context.tr('Noite', 'Night'),
+};
 
 /// Name shown in the toolbar and used for the mascot. The Figma file says
 /// "Passo Perto" and "Águia"; the team chose Augustos for both.
@@ -31,7 +57,12 @@ class Palette {
     required this.selectedBorder,
     required this.warn,
     required this.warnText,
+    this.comic = ComicColors.gibi,
   });
+
+  /// Pedro's comic colors: ink outline, sky, houses, the go button.
+  final ComicColors comic;
+  Color get ink => comic.ink;
 
   final bool dark;
   final Color bg, primary, onPrimary, text, muted;
@@ -40,45 +71,73 @@ class Palette {
   final Color accentSoft; // light purple cards
   final Color mint, mintText, card, border, selectedBorder, warn, warnText;
 
+  // Built from comic.dart: same panels, fields, ink and buttons as the
+  // sign-up. The soft tints are our own, picked to keep text readable.
   static const light = Palette(
     dark: false,
-    bg: Color(0xFFFAFBF6),
-    primary: Color(0xFF143D31),
-    onPrimary: Color(0xFFF6FFF8),
-    text: Color(0xFF152C23),
-    muted: Color(0xFF456058),
-    accent: Color(0xFF5A4688),
-    accentText: Color(0xFF5A4688),
-    accentSoft: Color(0xFFEFEBFC),
-    mint: Color(0xFFE2F2E8),
-    mintText: Color(0xFF1F6148),
+    bg: Color(0xFFFFFDF3),
+    primary: Color(0xFFD92D1F),
+    onPrimary: Colors.white,
+    text: Color(0xFF16130F),
+    muted: Color(0xFF4D463B),
+    accent: Color(0xFF2A9DF4),
+    accentText: Color(0xFFB4231A),
+    accentSoft: Color(0xFFFFF1B8),
+    mint: Color(0xFFDDF7E8),
+    mintText: Color(0xFF0B6B43),
     card: Colors.white,
-    border: Color(0xFFE2EAE0),
-    selectedBorder: Color(0xFF5A4688),
-    warn: Color(0xFFFFF0D7),
-    warnText: Color(0xFF795013),
+    border: Color(0xFF16130F),
+    selectedBorder: Color(0xFF16130F),
+    warn: Color(0xFFFFE3CC),
+    warnText: Color(0xFF8A3B00),
+    comic: ComicColors.gibi,
   );
 
-  // From the dark frames. The two warning colors have no dark frame we
-  // fetched, so they are our own choice.
+  static const graffiti = Palette(
+    dark: false,
+    bg: Colors.white,
+    primary: Color(0xFF16130F),
+    onPrimary: Color(0xFFC8FF3D),
+    text: Color(0xFF16130F),
+    muted: Color(0xFF4D463B),
+    accent: Color(0xFF7B2FF7),
+    accentText: Color(0xFFC2186B),
+    accentSoft: Color(0xFFFFE0EF),
+    mint: Color(0xFFD9FBF7),
+    mintText: Color(0xFF006B61),
+    card: Colors.white,
+    border: Color(0xFF16130F),
+    selectedBorder: Color(0xFF16130F),
+    warn: Color(0xFFFFEBC2),
+    warnText: Color(0xFF8A4B00),
+    comic: ComicColors.grafite,
+  );
+
   static const darkPalette = Palette(
     dark: true,
-    bg: Color(0xFF101915),
-    primary: Color(0xFF226044),
-    onPrimary: Color(0xFFF6FFF8),
-    text: Color(0xFFEAF3EC),
-    muted: Color(0xFFB1C7BB),
-    accent: Color(0xFF624E90),
-    accentText: Color(0xFFD8C4FF),
-    accentSoft: Color(0xFF302943),
-    mint: Color(0xFF203B30),
-    mintText: Color(0xFFA0DFBD),
-    card: Color(0xFF1A2922),
-    border: Color(0xFF33483F),
-    selectedBorder: Color(0xFF624E90),
-    warn: Color(0xFF3A2F1D),
-    warnText: Color(0xFFF2C98A),
+    bg: Color(0xFF251A4D),
+    primary: Color(0xFFFFD23F),
+    onPrimary: Color(0xFF16130F),
+    text: Colors.white,
+    muted: Color(0xFFCFC5F2),
+    accent: Color(0xFFFF7AC6),
+    accentText: Color(0xFFFFD23F),
+    accentSoft: Color(0xFF3A2A75),
+    mint: Color(0xFF1C3D45),
+    mintText: Color(0xFF4EE6A8),
+    card: Color(0xFF35276B),
+    border: Color(0xFF0B0720),
+    selectedBorder: Color(0xFF0B0720),
+    warn: Color(0xFF4A2B3A),
+    warnText: Color(0xFFFFC98A),
+    comic: ComicColors.noite,
   );
+
+  static Palette of(ComicTheme t) => switch (t) {
+    ComicTheme.gibi => light,
+    ComicTheme.grafite => graffiti,
+    ComicTheme.noite => darkPalette,
+  };
 }
 
 /// Gives every portal screen its palette and language.
@@ -106,12 +165,12 @@ class PortalScope extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-    valueListenable: portalDark,
-    builder: (_, dark, _) => ValueListenableBuilder<bool>(
+  Widget build(BuildContext context) => ValueListenableBuilder<ComicTheme>(
+    valueListenable: portalComic,
+    builder: (_, theme, _) => ValueListenableBuilder<bool>(
       valueListenable: portalEnglish,
       builder: (_, en, _) => Portal(
-        palette: dark ? Palette.darkPalette : Palette.light,
+        palette: Palette.of(theme),
         en: en,
         child: child,
       ),
@@ -263,36 +322,36 @@ abstract final class Ic {
 
 // ---------------------------------------------------------------- layout
 
-/// The favela photo from the presentation, behind every screen. Text must sit
-/// on a [sheetColor] panel or a card, never straight on the photo.
+/// Pedro's drawn favela (sky, clouds, kites, hillside) behind every screen.
+/// Drawn in code, so it costs no mobile data. Text sits on a comic panel or
+/// a card, never straight on the scene.
 class FavelaBackground extends StatelessWidget {
   const FavelaBackground({super.key, required this.child, this.dark = false});
   final Widget child;
+
+  /// Kept for older callers; the theme now comes from [portalComic].
   final bool dark;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: dark ? Palette.darkPalette.bg : Palette.light.bg,
-      image: DecorationImage(
-        image: const AssetImage('assets/backgrounds/favela.jpg'),
-        fit: BoxFit.cover,
-        colorFilter: dark
-            ? const ColorFilter.mode(Color(0x99101915), BlendMode.srcOver)
-            : null,
-      ),
-    ),
-    child: child,
+  Widget build(BuildContext context) => ValueListenableBuilder<ComicTheme>(
+    valueListenable: portalComic,
+    builder: (_, t, _) => ComicScene(colors: ComicColors.of(t), child: child),
   );
 }
 
-/// See-through enough to show the photo, solid enough to read small text.
-Color sheetColor(Palette p) => p.bg.withValues(alpha: .78);
+/// The panel color behind page content.
+Color sheetColor(Palette p) => p.comic.panel;
 
-BoxDecoration _sheet(Palette p) => BoxDecoration(
-  color: sheetColor(p),
-  borderRadius: BorderRadius.circular(18),
-);
+/// A comic panel: thick ink outline and a hard shadow, like the sign-up card.
+BoxDecoration comicPanel(Palette p, {Color? fill, double radius = 18, double shadow = 5}) =>
+    BoxDecoration(
+      color: fill ?? p.comic.panel,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: p.ink, width: 4),
+      boxShadow: [BoxShadow(color: p.ink, offset: Offset(shadow, shadow))],
+    );
+
+BoxDecoration _sheet(Palette p) => comicPanel(p);
 
 /// Toolbar, scrolling content and pinned bottom actions, as in every frame.
 class PortalPage extends StatelessWidget {
@@ -328,9 +387,9 @@ class PortalPage extends StatelessWidget {
               _Toolbar(home: home, darkBack: darkBack),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 2),
+                  padding: const EdgeInsets.fromLTRB(6, 2, 10, 10),
                   child: Container(
-                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                    padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
                     decoration: _sheet(p),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -385,50 +444,48 @@ class _Toolbar extends StatelessWidget {
     final p = context.pal;
     final Widget mark;
     if (home) {
-      mark = _Box(color: p.primary, child: const Fig(Ic.star, 17));
+      mark = _Box(color: p.comic.pick, child: const Icon(Icons.star_rounded, size: 20, color: Color(0xFF16130F)));
     } else {
       mark = Tap(
         key: const Key('portal-back'),
         label: context.tr('Voltar', 'Back'),
         onTap: () => Navigator.of(context).maybePop(),
         child: _Box(
-          color: darkBack || p.dark ? p.primary : p.mint,
-          child: Fig(darkBack ? Ic.backDark : Ic.backMint, 17),
+          color: p.card,
+          child: Icon(Icons.arrow_back_rounded, size: 20, color: p.text),
         ),
       );
     }
-    return Container(
-      margin: const EdgeInsets.fromLTRB(8, 6, 8, 4),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: _sheet(p),
+    final next = ComicTheme.values[(portalComic.value.index + 1) % ComicTheme.values.length];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(6, 8, 10, 8),
       child: Row(
         children: [
           mark,
-          const SizedBox(width: 7),
+          const SizedBox(width: 9),
           Expanded(
-            child: Text(
-              brandName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: ts(17, 23, xb, p.text),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: OutlinedTitle(brandName.toUpperCase(), ink: p.ink),
             ),
           ),
-          const SizedBox(width: 9),
+          const SizedBox(width: 8),
           const _LanguageToggle(),
-          const SizedBox(width: 9),
+          const SizedBox(width: 8),
           Tap(
             key: const Key('portal-theme'),
-            label: context.tr('Mudar tema', 'Switch theme'),
-            onTap: () => portalDark.value = !portalDark.value,
+            label: context.tr('Tema: ${comicThemeName(context, portalComic.value)}. Mudar para ${comicThemeName(context, next)}',
+                'Theme: ${comicThemeName(context, portalComic.value)}. Switch to ${comicThemeName(context, next)}'),
+            onTap: () => portalComic.value = next,
+            // Icon only, so the bar fits narrow phones and large text; the
+            // theme's name is read out by screen readers.
             child: Container(
-              width: 30,
-              height: 30,
+              width: 38,
+              height: 36,
               alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: p.mint,
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Fig(p.dark ? Ic.sun : Ic.moon, 16, recolor: false),
+              decoration: comicPanel(p, fill: p.comic.sky1, radius: 12, shadow: 3),
+              child: Icon(Icons.palette_rounded, size: 19, color: p.comic.sun),
             ),
           ),
         ],
@@ -444,13 +501,10 @@ class _Box extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    width: 33,
-    height: 33,
+    width: 38,
+    height: 38,
     alignment: Alignment.center,
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(11),
-    ),
+    decoration: comicPanel(context.pal, fill: color, radius: 12, shadow: 3),
     child: child,
   );
 }
@@ -464,22 +518,21 @@ class _LanguageToggle extends StatelessWidget {
     Widget pill(String label, bool on, bool english) => Tap(
       key: Key('portal-lang-$label'),
       label: label,
+      selected: on,
       onTap: () => portalEnglish.value = english,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
         decoration: BoxDecoration(
-          color: on ? p.primary : null,
-          borderRadius: BorderRadius.circular(99),
+          color: on ? p.comic.pick : null,
+          borderRadius: BorderRadius.circular(8),
         ),
-        child: Text(label, style: ts(9, 12, b, on ? p.onPrimary : p.muted)),
+        child: Text(label, style: ts(11, 14, xb, on ? const Color(0xFF16130F) : p.text)),
       ),
     );
     return Container(
+      height: 36,
       padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: p.mint,
-        borderRadius: BorderRadius.circular(99),
-      ),
+      decoration: comicPanel(p, fill: p.card, radius: 12, shadow: 3),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -543,7 +596,7 @@ class PageIntro extends StatelessWidget {
   final String eyebrow, title, subtitle;
   final String? eagle;
 
-  /// Shown in place of the eagle once the user picked an avatar.
+  /// Overrides the signed-up user's avatar, which otherwise replaces the eagle.
   final Widget? avatar;
   final double eagleSize, titleSize, heroPadding, heroRadius, heroGap;
 
@@ -568,15 +621,13 @@ class PageIntro extends StatelessWidget {
     }
     return Container(
       padding: EdgeInsets.all(heroPadding),
-      decoration: BoxDecoration(
-        color: p.accentSoft,
-        borderRadius: BorderRadius.circular(heroRadius),
-      ),
+      decoration: comicPanel(p, fill: p.accentSoft, radius: heroRadius, shadow: 4),
       child: Row(
         children: [
           Expanded(child: copy),
           SizedBox(width: heroGap),
-          avatar ?? Fig(eagle!, eagleSize, recolor: false),
+          // The character picked at sign-up; the eagle only before there is one.
+          avatar ?? myAvatar(eagleSize) ?? Fig(eagle!, eagleSize, recolor: false),
         ],
       ),
     );
@@ -590,7 +641,7 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Text(text, style: ts(size, size == 14 ? 19 : 20, xb, context.pal.text));
+      Text(text, style: ts(size + 2, size == 14 ? 21 : 22, xb, context.pal.text));
 }
 
 /// A column with fixed gaps.
@@ -618,10 +669,9 @@ BoxDecoration cardBox(
   Color? color,
 }) => BoxDecoration(
   color: color ?? (selected ? p.accentSoft : p.card),
-  borderRadius: BorderRadius.circular(radius),
-  border: color != null
-      ? null
-      : Border.all(color: selected ? p.selectedBorder : p.border),
+  borderRadius: BorderRadius.circular(radius + 2),
+  border: Border.all(color: p.ink, width: selected ? 4 : 3),
+  boxShadow: [BoxShadow(color: p.ink, offset: Offset(selected ? 4 : 3, selected ? 4 : 3))],
 );
 
 /// Icon tile, title, subtitle and chevron.
@@ -681,6 +731,7 @@ class ListCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: tileColor ?? p.accentSoft,
                 borderRadius: BorderRadius.circular(11),
+                border: Border.all(color: p.ink, width: 2.5),
               ),
               child: Fig(icon, iconSize),
             ),
@@ -747,18 +798,19 @@ class PChip extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: small
-            ? const EdgeInsets.symmetric(horizontal: 8, vertical: 5)
-            : const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+            ? const EdgeInsets.symmetric(horizontal: 9, vertical: 6)
+            : const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? p.accent : p.card,
-          borderRadius: BorderRadius.circular(9),
-          border: selected ? null : Border.all(color: p.border),
+          color: selected ? p.comic.pick : p.card,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: p.ink, width: 3),
+          boxShadow: [BoxShadow(color: p.ink, offset: Offset(selected ? 1 : 3, selected ? 1 : 3))],
         ),
         child: Text(
           label,
           style: small
-              ? ts(10, 13, b, selected ? p.onPrimary : p.muted)
-              : ts(11, 15, b, selected ? p.onPrimary : p.text),
+              ? ts(10, 13, xb, p.comic.onChoice(selected))
+              : ts(12, 15, xb, p.comic.onChoice(selected)),
         ),
       ),
     );
@@ -784,8 +836,8 @@ class ChipRow<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Wrap(
-    spacing: gap,
-    runSpacing: gap,
+    spacing: gap + 3,
+    runSpacing: gap + 4,
     children: [
       for (final o in options)
         PChip(label(o), selected: o == value, onTap: () => onChanged(o)),
@@ -793,8 +845,9 @@ class ChipRow<T> extends StatelessWidget {
   );
 }
 
-/// Bottom action button. Primary is dark green.
-class PButton extends StatelessWidget {
+/// Bottom action button in comic style: the go color when primary, and it
+/// sinks into its shadow while pressed, like the sign-up buttons.
+class PButton extends StatefulWidget {
   const PButton(
     this.label, {
     super.key,
@@ -809,30 +862,45 @@ class PButton extends StatelessWidget {
   final double vertical;
 
   @override
+  State<PButton> createState() => _PButtonState();
+}
+
+class _PButtonState extends State<PButton> {
+  bool down = false;
+
+  @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    return Tap(
-      label: label,
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 12, vertical: vertical),
-        decoration: primary
-            ? BoxDecoration(
-                color: p.primary,
-                borderRadius: BorderRadius.circular(13),
-              )
-            : cardBox(p, 13),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                style: ts(13, 17, b, primary ? p.onPrimary : p.text),
-              ),
+    final off = widget.onTap == null;
+    final fill = widget.primary ? p.comic.go : p.card;
+    final text = widget.primary ? p.comic.goText : p.text;
+    return Listener(
+      onPointerDown: (_) => setState(() => down = !off),
+      onPointerUp: (_) => setState(() => down = false),
+      onPointerCancel: (_) => setState(() => down = false),
+      child: Tap(
+        label: widget.label,
+        onTap: widget.onTap,
+        child: Opacity(
+          opacity: off ? .55 : 1,
+          child: AnimatedContainer(
+            duration: comicTime(context, 80),
+            transform: Matrix4.translationValues(down ? 4 : 0, down ? 4 : 0, 0),
+            padding: EdgeInsets.symmetric(horizontal: 14, vertical: widget.vertical + 2),
+            decoration: comicPanel(p, fill: fill, radius: 16, shadow: down ? 0 : 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.primary ? widget.label.toUpperCase() : widget.label,
+                    style: ts(widget.primary ? 15 : 14, 19, xb, text),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(Icons.arrow_forward_rounded, size: 20, color: text),
+              ],
             ),
-            const SizedBox(width: 8),
-            Fig(icon, 17),
-          ],
+          ),
         ),
       ),
     );
@@ -860,7 +928,8 @@ class Note extends StatelessWidget {
       padding: EdgeInsets.all(small ? 8 : 9),
       decoration: BoxDecoration(
         color: warn ? p.warn : p.mint,
-        borderRadius: BorderRadius.circular(small ? 11 : (warn ? 10 : 12)),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: p.ink, width: 2.5),
       ),
       child: Row(
         children: [
@@ -903,10 +972,11 @@ class Segments extends StatelessWidget {
           if (i > 0) SizedBox(width: gap),
           Expanded(
             child: Container(
-              height: 5,
+              height: 10,
               decoration: BoxDecoration(
-                color: i < done ? p.accent : (rest ?? p.accentSoft),
-                borderRadius: BorderRadius.circular(radius),
+                color: i < done ? p.comic.done : (rest ?? p.card),
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(color: p.ink, width: 2.5),
               ),
             ),
           ),
@@ -1005,10 +1075,7 @@ class Metric extends StatelessWidget {
     final p = context.pal;
     return Container(
       padding: padding,
-      decoration: BoxDecoration(
-        color: p.accentSoft,
-        borderRadius: BorderRadius.circular(12),
-      ),
+      decoration: comicPanel(p, fill: p.accentSoft, radius: 12, shadow: 3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1042,10 +1109,7 @@ class InfoCard extends StatelessWidget {
     final p = context.pal;
     return Container(
       padding: EdgeInsets.all(padding),
-      decoration: BoxDecoration(
-        color: mint ? p.mint : p.accentSoft,
-        borderRadius: BorderRadius.circular(radius),
-      ),
+      decoration: comicPanel(p, fill: mint ? p.mint : p.accentSoft, radius: radius, shadow: 3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1127,8 +1191,9 @@ class Pill extends StatelessWidget {
       decoration: BoxDecoration(
         color: warn ? p.warn : p.mint,
         borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: p.ink, width: 2),
       ),
-      child: Text(text, style: ts(9, 12, b, warn ? p.warnText : p.mintText)),
+      child: Text(text, style: ts(9, 12, xb, warn ? p.warnText : p.mintText)),
     );
   }
 }

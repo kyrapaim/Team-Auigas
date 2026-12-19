@@ -125,7 +125,7 @@ class _PracticeStartState extends State<PracticeStart> {
               width: 35,
               height: 35,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: p.mint, borderRadius: BorderRadius.circular(11)),
+              decoration: BoxDecoration(color: p.mint, borderRadius: BorderRadius.circular(11), border: Border.all(color: p.ink, width: 2.5)),
               child: Text('A', style: ts(15, 20, xb, p.mintText)),
             ),
             const SizedBox(width: 9),
@@ -526,7 +526,7 @@ class _Badges extends StatelessWidget {
             Container(
               key: Key('badge-${e.id}'),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(color: p.accentSoft, borderRadius: BorderRadius.circular(99)),
+              decoration: BoxDecoration(color: p.accentSoft, borderRadius: BorderRadius.circular(99), border: Border.all(color: p.ink, width: 2.5)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.emoji_events, size: 15, color: p.accentText),
                 const SizedBox(width: 5),

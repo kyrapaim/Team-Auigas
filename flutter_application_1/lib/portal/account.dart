@@ -43,7 +43,8 @@ class Avatar extends StatelessWidget {
         decoration: BoxDecoration(
           color: const Color(0xFFFFD95E),
           shape: BoxShape.circle,
-          border: Border.all(color: const Color(0xFF1D1D1D), width: 2),
+          border: Border.all(color: const Color(0xFF16130F), width: 3),
+          boxShadow: const [BoxShadow(color: Color(0xFF16130F), offset: Offset(3, 3))],
         ),
         child: ClipOval(
           child: Image.asset(avatarFile(gender), fit: BoxFit.contain, excludeFromSemantics: true),
@@ -51,10 +52,12 @@ class Avatar extends StatelessWidget {
       );
 }
 
-/// The signed-up user's avatar, or null (the page keeps its own eagle).
+/// The signed-up user's avatar, or null before there is an account (the
+/// page keeps its own eagle). No gender picked means Augustos, as on the
+/// sign-up screen.
 Widget? myAvatar(double size) {
-  final g = account.value?.gender;
-  return g == null ? null : Avatar(g, size);
+  final a = account.value;
+  return a == null ? null : Avatar(a.gender ?? Gender.nonBinary, size);
 }
 
 const maxKids = 5;

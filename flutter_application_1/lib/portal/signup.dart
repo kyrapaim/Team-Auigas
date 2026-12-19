@@ -25,7 +25,7 @@ class SignUpScreen extends StatefulWidget {
 
 class _SignUpScreenState extends State<SignUpScreen> {
   var step = _Step.character;
-  ComicTheme theme = portalDark.value ? ComicTheme.noite : ComicTheme.gibi;
+  ComicTheme theme = portalComic.value;
   Role? role;
   Gender? gender;
   final user = TextEditingController();
@@ -127,7 +127,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   void _setTheme(ComicTheme t) {
     setState(() => theme = t);
-    portalDark.value = t == ComicTheme.noite; // the rest of the app follows
+    portalComic.value = t; // the rest of the app follows
   }
 
   String _says() {

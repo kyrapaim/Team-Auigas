@@ -142,9 +142,11 @@ class Trail extends StatelessWidget {
                         margin: const EdgeInsets.only(bottom: 3),
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                            color: p.accent, borderRadius: BorderRadius.circular(99)),
+                            color: p.comic.pick,
+                            borderRadius: BorderRadius.circular(99),
+                            border: Border.all(color: p.ink, width: 2)),
                         child: Text(context.tr('VOCÊ ESTÁ AQUI', 'YOU ARE HERE'),
-                            style: ts(8, 11, xb, p.onPrimary)),
+                            style: ts(8, 11, xb, const Color(0xFF16130F))),
                       ),
                     Text(stops[i].title,
                         textAlign: i.isEven ? TextAlign.start : TextAlign.end,
@@ -174,9 +176,9 @@ class _StopNode extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pal;
     final (Color fill, Color ink, Color edge) = switch (stop.state) {
-      StopState.done => (p.mint, p.mintText, p.mintText),
-      StopState.current => (p.accent, p.onPrimary, p.accentSoft),
-      StopState.locked => (p.card, p.muted, p.border),
+      StopState.done => (p.comic.done, const Color(0xFF16130F), p.ink),
+      StopState.current => (p.comic.pick, const Color(0xFF16130F), p.ink),
+      StopState.locked => (p.card, p.muted, p.ink),
     };
     return Tap(
       key: Key('trail-stop-$index'),
@@ -189,10 +191,8 @@ class _StopNode extends StatelessWidget {
         decoration: BoxDecoration(
           color: fill,
           shape: BoxShape.circle,
-          border: Border.all(color: edge, width: stop.state == StopState.current ? 5 : 2),
-          boxShadow: stop.state == StopState.current
-              ? [BoxShadow(color: p.accent.withValues(alpha: 0.35), blurRadius: 14)]
-              : null,
+          border: Border.all(color: edge, width: stop.state == StopState.current ? 5 : 3),
+          boxShadow: [BoxShadow(color: p.ink, offset: const Offset(3, 3))],
         ),
         child: switch (stop.state) {
           StopState.done => Icon(Icons.check_rounded, color: ink, size: 26),
@@ -306,8 +306,7 @@ class MathRoadmap extends StatelessWidget {
         ),
         Container(
           padding: const EdgeInsets.all(11),
-          decoration: BoxDecoration(
-              color: p.accentSoft, borderRadius: BorderRadius.circular(14)),
+          decoration: comicPanel(p, fill: p.accentSoft, radius: 14, shadow: 4),
           child: Gap(7, [
             Row(children: [
               Expanded(

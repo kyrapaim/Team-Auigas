@@ -59,8 +59,7 @@ class StudentHome extends StatelessWidget {
           SectionTitle(context.tr('Continue aprendendo', 'Keep learning'), size: 14),
           Container(
             padding: const EdgeInsets.fromLTRB(12, 11, 12, 12),
-            decoration: BoxDecoration(
-                color: p.accentSoft, borderRadius: BorderRadius.circular(14)),
+            decoration: comicPanel(p, fill: p.accentSoft, radius: 14, shadow: 4),
             child: Gap(7, [
               Text(context.tr('ENEM · MATEMÁTICA', 'ENEM · MATH'),
                   style: ts(10, 13, xb, p.accentText)),
@@ -405,8 +404,7 @@ class _QuestionBankState extends State<QuestionBank> {
         ]),
         Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-              color: p.accentSoft, borderRadius: BorderRadius.circular(15)),
+          decoration: comicPanel(p, fill: p.accentSoft, radius: 15, shadow: 4),
           child: Gap(7, [
             Text(
                 enem
@@ -511,7 +509,7 @@ class _QuestionBankState extends State<QuestionBank> {
                   child: Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                        color: p.accentSoft, borderRadius: BorderRadius.circular(8)),
+                        color: p.accentSoft, borderRadius: BorderRadius.circular(8), border: Border.all(color: p.ink, width: 2.5)),
                     child: const Fig(Ic.bookmark, 17),
                   ),
                 ),
@@ -645,8 +643,7 @@ class _PracticeQuestionScreenState extends State<PracticeQuestionScreen> {
         ]),
         Container(
           padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-              color: p.accentSoft, borderRadius: BorderRadius.circular(16)),
+          decoration: comicPanel(p, fill: p.accentSoft, radius: 16, shadow: 4),
           child: Gap(7, [
             Text(context.tr('QUESTÃO DE PRÁTICA · NÃO OFICIAL', 'PRACTICE QUESTION · NOT OFFICIAL'),
                 style: ts(9, 12, xb, p.accentText)),

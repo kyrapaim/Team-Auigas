@@ -38,7 +38,7 @@ class ParentOverview extends StatelessWidget {
               height: 31,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                  color: p.accentSoft, borderRadius: BorderRadius.circular(11)),
+                  color: p.accentSoft, borderRadius: BorderRadius.circular(11), border: Border.all(color: p.ink, width: 2.5)),
               child: Fig(icon, 16),
             ),
             const SizedBox(width: 8),
@@ -474,7 +474,7 @@ class LessonStep extends StatelessWidget {
               height: 28,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                  color: p.accentSoft, borderRadius: BorderRadius.circular(9)),
+                  color: p.accentSoft, borderRadius: BorderRadius.circular(9), border: Border.all(color: p.ink, width: 2.5)),
               child: Text('$n', style: ts(12, 16, xb, p.accentText)),
             ),
             const SizedBox(width: 9),

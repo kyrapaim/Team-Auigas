@@ -449,7 +449,7 @@ class PlanView extends StatelessWidget {
             height: 28,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-                color: done ? p.mint : p.accentSoft, borderRadius: BorderRadius.circular(9)),
+                color: done ? p.mint : p.accentSoft, borderRadius: BorderRadius.circular(9), border: Border.all(color: p.ink, width: 2.5)),
             child: done
                 ? const Fig(Ic.check, 15)
                 : Text('${i + 1}', style: ts(12, 16, xb, p.accentText)),
