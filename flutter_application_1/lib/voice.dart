@@ -50,12 +50,20 @@ class VoiceService {
     if (_sttReady) await _stt.stop();
   }
 
-  Future<void> speak(String text) async {
+  String? _ttsLanguage;
+
+  /// Reads [text] aloud in Brazilian Portuguese, or in English when the app
+  /// is in English. Uses the phone's own voice.
+  Future<void> speak(String text, {bool english = false}) async {
     try {
+      final language = english ? 'en-US' : 'pt-BR';
       if (!_ttsReady) {
-        await _tts.setLanguage('pt-BR');
         await _tts.setSpeechRate(0.45);
         _ttsReady = true;
+      }
+      if (_ttsLanguage != language) {
+        await _tts.setLanguage(language);
+        _ttsLanguage = language;
       }
       await _tts.stop();
       await _tts.speak(text);

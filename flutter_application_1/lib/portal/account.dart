@@ -67,7 +67,8 @@ const maxKids = 5;
 /// On a shared phone each child also keeps their own practice and study plan
 /// (see followLearner in store.dart). All of it stays on this phone.
 class Kid {
-  Kid(this.name, this.grade, {this.results, this.practice, this.plan, this.legacy = false});
+  Kid(this.name, this.grade,
+      {this.results, this.practice, this.plan, this.shared, this.legacy = false});
   String name;
 
   /// Saved by a version without per-child practice. The phone's practice
@@ -84,6 +85,9 @@ class Kid {
   /// The child's study plan (planToJson), or null if none yet.
   Map<String, dynamic>? plan;
 
+  /// The last summary scanned from the child's own phone (share.dart).
+  Map<String, dynamic>? shared;
+
   /// The child's practice rounds, rebuilt from [practice].
   Progress get progress {
     try {
@@ -99,6 +103,7 @@ class Kid {
         'results': results == null ? null : [for (final r in results!) checkinToJson(r)],
         'practice': practice,
         'plan': plan,
+        'shared': shared,
       };
 
   static Kid fromJson(Map<String, dynamic> j) => Kid(
@@ -109,6 +114,7 @@ class Kid {
             : [for (final r in j['results'] as List) checkinFromJson(r as Map<String, dynamic>)],
         practice: (j['practice'] as Map?)?.cast<String, dynamic>(),
         plan: (j['plan'] as Map?)?.cast<String, dynamic>(),
+        shared: (j['shared'] as Map?)?.cast<String, dynamic>(),
         legacy: !j.containsKey('practice'),
       );
 }

@@ -9,3 +9,6 @@ server/.venv/
 __pycache__/
 .pytest_cache/
 .env
+
+# Screen recordings (large, kept local)
+/recordings/

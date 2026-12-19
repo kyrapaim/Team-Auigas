@@ -73,8 +73,8 @@ class _StudentAiLessonState extends State<StudentAiLesson> {
           ),
           if (s.isNotEmpty)
             Text(
-                context.tr('★ O diagnóstico mostrou que vale reforçar.',
-                    '★ Your check-in showed this needs work.'),
+                context.tr('★ Seu ponto de partida mostrou que vale reforçar.',
+                    '★ Your starting point showed this needs work.'),
                 style: ts(10, 13, md, p.muted)),
           SectionTitle(context.tr('Quanto tempo?', 'How much time?')),
           ChipRow<int>(

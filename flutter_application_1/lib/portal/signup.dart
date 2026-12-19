@@ -539,7 +539,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (step == _Step.done) {
       return [
         if (role == Role.student) ...[
-          big('signup-diagnostic', context.tr('Fazer o diagnóstico', 'Take the check-in'),
+          big('signup-diagnostic', context.tr('Descobrir meu ponto de partida', 'Find my starting point'),
               () => _finish(diagnostic: true)),
           const SizedBox(height: 12),
         ],

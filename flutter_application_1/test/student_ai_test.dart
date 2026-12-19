@@ -122,7 +122,7 @@ void main() {
     final first = tester.getTopLeft(find.byKey(const Key('ai-other-Área e perímetro'))).dy;
     final other = tester.getTopLeft(find.byKey(const Key('ai-other-Porcentagens'))).dy;
     expect(first < other, isTrue);
-    expect(find.text('O diagnóstico mostrou que vale treinar'), findsOneWidget);
+    expect(find.text('Seu ponto de partida mostrou que vale treinar'), findsOneWidget);
     expect(find.text('Fazer a aula sem internet'), findsOneWidget);
   });
 }

@@ -336,8 +336,8 @@ Future<void> confirmDeleteMyData(BuildContext context, Progress progress) async 
     builder: (dialogContext) => AlertDialog(
       title: Text(context.tr('Apagar seus dados?', 'Delete your data?')),
       content: Text(context.tr(
-          'Isto apaga deste aparelho: sua conta, suas rodadas de prática e estrelas, as questões marcadas, seu plano de estudo, o diagnóstico, as questões salvas e as escolhas de idioma e tema. Não dá para desfazer.',
-          'This deletes from this phone: your account, your practice rounds and stars, flagged questions, your study plan, the check-in, saved questions and the language and theme choices. It cannot be undone.')),
+          'Isto apaga deste aparelho: sua conta, suas rodadas de prática e estrelas, as questões marcadas, seu plano de estudo, seu ponto de partida, as questões salvas e as escolhas de idioma e tema. Não dá para desfazer.',
+          'This deletes from this phone: your account, your practice rounds and stars, flagged questions, your study plan, your starting point, saved questions and the language and theme choices. It cannot be undone.')),
       actions: [
         TextButton(
           key: const Key('delete-cancel'),

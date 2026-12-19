@@ -24,7 +24,7 @@ class RoadmapsScreen extends StatelessWidget {
             icon: Ic.arrow,
             vertical: 11,
             onTap: () => pushPortal(context, const MathRoadmap())),
-        PButton(context.tr('Fazer um diagnóstico rápido', 'Try a quick check-in'),
+        PButton(context.tr('Descobrir meu ponto de partida', 'Find my starting point'),
             icon: Ic.signalMint,
             primary: false,
             vertical: 11,
