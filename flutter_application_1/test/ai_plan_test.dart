@@ -146,11 +146,16 @@ void main() {
         topic: const LessonTopic('Frações', 'Fractions'),
         load: (_) async => throw AiPlanError('topic_not_covered', ''))));
     await tester.pumpAndSettle();
-    expect(find.text('Ainda não temos esse tema.'), findsOneWidget);
-    expect(find.textContaining('"Frações" ainda não está na nossa lista da BNCC para o 6º ano'),
-        findsOneWidget);
-    expect(find.byKey(const Key('ai-back')), findsOneWidget);
-    expect(find.text('Ver a aula offline de porcentagens'), findsOneWidget);
+    expect(find.text('Ainda não temos aula de Frações.'), findsOneWidget);
+    expect(find.textContaining('montando essas aulas para o 6º ano'), findsOneWidget);
+    expect(find.text('Aula de porcentagens sem internet'), findsOneWidget);
+    // Other topics are offered right here, not only by going back.
+    expect(find.byKey(const Key('ai-other-Frações')), findsNothing);
+    await tester.ensureVisible(find.byKey(const Key('ai-other-Porcentagens')));
+    await tester.tap(find.byKey(const Key('ai-other-Porcentagens')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.widget<AiLesson>(find.byType(AiLesson).last).topic.pt, 'Porcentagens');
   });
 
   test('grade labels and age bands', () {

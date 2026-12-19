@@ -6,7 +6,11 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
+import 'account.dart' show currentKid;
+import 'checkins.dart' show aiTopicFor;
+import 'lessons.dart' show DiscountLesson;
 import 'parent.dart';
+import 'plan.dart' show helpTopics, lastCheckin;
 import 'ui.dart';
 
 /// Address of the lesson-plan server, set at build time:
@@ -217,40 +221,72 @@ class _AiLessonState extends State<AiLesson> {
         ],
       );
 
+  /// Other topics to offer: the check-in's weak areas first, then the rest.
+  List<(LessonTopic, bool)> _otherTopics() {
+    final weak = <LessonTopic>[];
+    for (final area in helpTopics(currentKid()?.results ?? lastCheckin.value)) {
+      final t = aiTopicFor(area);
+      if (t != null && t != widget.topic && !weak.contains(t)) weak.add(t);
+    }
+    return [
+      for (final t in weak) (t, true),
+      for (final t in lessonTopics)
+        if (t != widget.topic && !weak.contains(t)) (t, false),
+    ];
+  }
+
   Widget _fallback(BuildContext context, Object? error) {
     final notCovered = error is AiPlanError && error.code == 'topic_not_covered';
     final topic = context.tr(widget.topic.pt, widget.topic.en);
     final grade = gradeLabel(widget.grade, context.en);
+    final student = widget.audience == 'student';
     return PortalPage(
       gap: 13,
       actions: [
-        if (notCovered)
-          PButton(context.tr('Escolher outro tema', 'Pick another topic'),
-              key: const Key('ai-back'),
-              icon: Ic.arrow,
-              onTap: () => Navigator.of(context).maybePop()),
         PButton(
-            widget.topic.isPercentages
-                ? context.tr('Ver a aula offline', 'See the offline lesson')
-                : context.tr('Ver a aula offline de porcentagens', 'See the offline percentages lesson'),
+            widget.topic.isPercentages || student
+                ? context.tr('Fazer a aula sem internet', 'Do the offline lesson')
+                : context.tr('Aula de porcentagens sem internet', 'Offline percentages lesson'),
             key: const Key('ai-offline'),
             icon: notCovered ? Ic.clockMint : Ic.arrow,
             primary: !notCovered,
             onTap: () => Navigator.of(context).pushReplacement(MaterialPageRoute(
-                builder: (_) => PortalScope(child: HomeLesson(minutes: widget.minutes))))),
+                builder: (_) => PortalScope(
+                    child: student ? const DiscountLesson() : HomeLesson(minutes: widget.minutes))))),
       ],
       children: [
         PageIntro(
           eyebrow: context.tr('AULA COM IA', 'AI LESSON'),
           title: notCovered
-              ? context.tr('Ainda não temos esse tema.', 'We don’t have this topic yet.')
+              ? context.tr('Ainda não temos aula de $topic.', 'No $topic lesson yet.')
               : context.tr('A IA não respondeu agora.', 'The AI didn’t answer right now.'),
           subtitle: notCovered
-              ? context.tr('"$topic" ainda não está na nossa lista da BNCC para o $grade. Estamos adicionando mais temas.',
-                  '"$topic" isn’t in our BNCC list for $grade yet. We’re adding more topics.')
-              : context.tr('A aula pronta no aparelho funciona sem internet.',
-                  'The lesson saved on this phone works without internet.'),
+              ? context.tr('Ainda estamos montando essas aulas para o $grade. Escolha outro tema abaixo ou faça a aula sem internet.',
+                  'We’re still building these lessons for $grade. Pick another topic below, or do the offline lesson.')
+              : context.tr('Tente de novo mais tarde. A aula sem internet funciona agora.',
+                  'Try again later. The offline lesson works right now.'),
         ),
+        if (notCovered)
+          Gap(7, [
+            SectionTitle(context.tr('Escolha outro tema', 'Pick another topic')),
+            for (final (t, weak) in _otherTopics())
+              ListCard(
+                key: Key('ai-other-${t.pt}'),
+                icon: weak ? Ic.starSmall : Ic.book19,
+                iconSize: weak ? 15 : 19,
+                title: context.tr(t.pt, t.en),
+                subtitle: weak
+                    ? context.tr('O diagnóstico mostrou que vale treinar', 'Your check-in says this needs practice')
+                    : context.tr('Aula com IA · ${widget.minutes} min', 'AI lesson · ${widget.minutes} min'),
+                onTap: () => Navigator.of(context).pushReplacement(MaterialPageRoute(
+                    builder: (_) => PortalScope(
+                        child: AiLesson(
+                            minutes: widget.minutes,
+                            grade: widget.grade,
+                            topic: t,
+                            audience: widget.audience)))),
+              ),
+          ]),
       ],
     );
   }

@@ -27,6 +27,9 @@ GOOD_PLAN = {
         {"title": "Façam juntos", "minutes": 7, "body": "Montem uma lojinha de papel."},
     ],
     "home_activity": "Procure um preço em casa e calcule 10% dele.",
+    "worked_examples": [
+        {"step": 2, "claim": "Divida R$ 40 em 10 partes.", "expression": "40 / 10", "answer": "R$ 4"},
+    ],
     "check_questions": [
         {"question": "Quanto é 10% de R$ 40?", "answer": "R$ 4,00", "expression": "40 * 10 / 100"},
         {"question": "Qual o novo preço?", "answer": "R$ 36", "expression": "40 - 40 * 10 / 100"},
@@ -38,16 +41,27 @@ BODY = {"topic": "Porcentagens", "grade": 7, "minutes": 15, "audience": "parent"
 
 
 class FakeClient:
-    """Mimics client.beta.messages.create and records each call."""
+    """Mimics client.beta.messages.create. Plan-writing calls go to .calls,
+    review calls to .reviews. `plans` and `reviews_say` give one answer per
+    call in order (the last one repeats); by default the review finds nothing."""
 
-    def __init__(self, plan=None, stop_reason="end_turn", text=None):
-        self.calls = []
-        self.plan, self.stop_reason, self.text = plan or GOOD_PLAN, stop_reason, text
+    def __init__(self, plan=None, stop_reason="end_turn", text=None, plans=None, reviews_say=None):
+        self.calls, self.reviews = [], []
+        self.plans = plans or [plan or GOOD_PLAN]
+        self.reviews_say = reviews_say or [[]]
+        self.stop_reason, self.text = stop_reason, text
         self.beta = SimpleNamespace(messages=SimpleNamespace(create=self._create))
 
     def _create(self, **kwargs):
+        if kwargs["system"] == lp.REVIEW_SYSTEM:
+            self.reviews.append(kwargs)
+            said = self.reviews_say[min(len(self.reviews), len(self.reviews_say)) - 1]
+            text = json.dumps({"problems": [{"where": "Passo 2", "problem": p, "fix": "x"} for p in said]})
+            return SimpleNamespace(stop_reason="end_turn",
+                                   content=[SimpleNamespace(type="text", text=text)])
         self.calls.append(kwargs)
-        text = self.text if self.text is not None else json.dumps(self.plan, ensure_ascii=False)
+        plan = self.plans[min(len(self.calls), len(self.plans)) - 1]
+        text = self.text if self.text is not None else json.dumps(plan, ensure_ascii=False)
         return SimpleNamespace(stop_reason=self.stop_reason,
                                content=[SimpleNamespace(type="thinking", thinking=""),
                                         SimpleNamespace(type="text", text=text)])
@@ -116,7 +130,7 @@ def test_minutes_are_fixed_to_the_total():
 
 
 def test_subject_or_grade_without_skills_does_not_call_claude():
-    for body in ({**BODY, "subject": "ciencias"}, {**BODY, "grade": 12}):
+    for body in ({**BODY, "subject": "ciencias"}, {**BODY, "grade": 12, "topic": "trigonometria"}):
         client = FakeClient()
         with pytest.raises(lp.PlanError) as e:
             lp.make_plan(client, body)
@@ -134,6 +148,38 @@ def test_claude_can_say_the_topic_does_not_fit():
     with pytest.raises(lp.PlanError) as e:
         lp.make_plan(FakeClient(plan_with(covered=False)), {**BODY, "topic": "frações"})
     assert e.value.code == "topic_not_covered"
+
+
+def skill(code, grade, source="BNCC", keywords=("fracoes",)):
+    return {"code": code, "source": source, "subject": "matematica", "grade": grade, "text": "x",
+            "keywords": list(keywords), "url": "", "year": 2017, "verified": False}
+
+
+def test_earlier_grade_is_used_as_review_when_the_band_has_no_match():
+    items = [skill("EF06MA07", 6), skill("EF09MA05", 9, keywords=("porcentagens",))]
+    got = lp.retrieve(lp.Request.parse({**BODY, "grade": 9, "topic": "Frações"}), items)
+    assert [s["code"] for s in got] == ["EF06MA07", "EF09MA05"]
+
+
+def test_other_official_source_is_used_when_bncc_has_no_match():
+    items = [skill("H3", 12, source="ENEM Matriz (INEP)"), skill("EF08MA01", 8, keywords=())]
+    got = lp.retrieve(lp.Request.parse({**BODY, "grade": 7, "topic": "Frações"}), items)
+    assert [s["code"] for s in got] == ["H3", "EF08MA01"]
+    # A BNCC skill from a later grade is never pulled in.
+    later = [skill("EF09MA01", 9)]
+    assert lp.retrieve(lp.Request.parse({**BODY, "grade": 6, "topic": "Frações"}), later) == []
+
+
+def test_band_match_wins_over_fallbacks():
+    items = [skill("EF06MA07", 6), skill("EF09MA02", 9), skill("H3", 12, source="ENEM Matriz (INEP)")]
+    got = lp.retrieve(lp.Request.parse({**BODY, "grade": 9, "topic": "Frações"}), items)
+    assert [s["code"] for s in got] == ["EF09MA02"]
+
+
+def test_label_names_a_source_other_than_bncc():
+    items = [skill("H3", 12, source="ENEM Matriz (INEP)")]
+    plan = lp.make_plan(FakeClient(plan_with(codes=["H3"])), {**BODY, "topic": "Frações"}, items)
+    assert plan["label"] == "Gerado e conferido por IA a partir de: ENEM Matriz (INEP). Revise antes de usar."
 
 
 def test_band_keeps_keyword_matches_first_and_stays_small():
@@ -223,3 +269,79 @@ def test_not_covered_is_remembered_for_a_while(monkeypatch):
     monkeypatch.setattr(app, "NOT_COVERED_TTL", 0)
     app.handle_plan(state, body, "d1")
     assert len(client.calls) == 2  # after it expires, Claude is asked again
+
+
+# --- Kyra's pilot review (docs/pilot_quality_review.md): the three failures ---
+
+def example(step, claim, expression, answer):
+    return {"step": step, "claim": claim, "expression": expression, "answer": answer}
+
+
+def test_good_plan_is_reviewed_once_and_labelled_as_checked():
+    client = FakeClient()
+    plan = lp.make_plan(client, BODY)
+    assert len(client.calls) == 1 and len(client.reviews) == 1
+    assert plan["fix_rounds"] == 0 and "worked_examples" not in plan
+    assert plan["label"].startswith("Gerado e conferido por IA")
+    review = client.reviews[0]
+    assert review["model"] == "claude-opus-5-5"
+    assert "Divida R$ 40 em 10 partes." in review["messages"][0]["content"][0]["text"]
+
+
+def test_t06_spreadsheet_formula_divided_by_100_twice_is_caught_and_fixed():
+    bad = plan_with(worked_examples=[
+        example(2, "Com R$ 30 em B2 e 10% em C2, =B2*C2/100 dá R$ 3.", "30 * 0.1 / 100", "R$ 3")])
+    good = plan_with(worked_examples=[
+        example(2, "Com R$ 30 em B2 e 10% em C2, =B2*C2 dá R$ 3.", "30 * 0.1", "R$ 3")])
+    client = FakeClient(plans=[bad, good])
+    plan = lp.make_plan(client, BODY)
+    assert plan["fix_rounds"] == 1 and len(client.calls) == 2
+    # The rewrite request carries the draft and the exact problem; no review was spent on the bad draft.
+    fix = client.calls[1]["messages"][0]["content"][-1]["text"]
+    assert "<previous_draft>" in fix and "30 * 0.1 / 100 equals 0.03" in fix
+    assert len(client.reviews) == 1
+
+
+def test_t09_proximity_rule_is_caught_by_the_review():
+    rule = 'Passo 4 diz que "o resultado precisa ficar perto das taxas usadas"; +50% e -50% dão -25%.'
+    client = FakeClient(reviews_say=[[rule], []])
+    plan = lp.make_plan(client, BODY)
+    assert plan["fix_rounds"] == 1 and len(client.reviews) == 2
+    assert "perto das taxas usadas" in client.calls[1]["messages"][0]["content"][-1]["text"]
+
+
+def test_t09_successive_changes_check_numbers():
+    # 100 +50% then -50% is 75: a net change of -25%, not 0%.
+    wrong = plan_with(worked_examples=[example(4, "+50% e -50% se cancelam.", "(1.5 * 0.5 - 1) * 100", "0%")])
+    assert lp.wrong_examples(wrong)
+    right = plan_with(worked_examples=[
+        example(4, "R$ 200 com +8% dá R$ 216.", "200 * 1.08", "R$ 216"),
+        example(4, "+50% e -50% dão -25%.", "(1.5 * 0.5 - 1) * 100", "-25%")])
+    assert lp.wrong_examples(right) == []
+
+
+def test_t10_factor_shown_as_rate_is_caught():
+    # 1.1 x 0.9 = 0.99 is the factor; the net change is -1%, not 0.99%.
+    wrong = plan_with(worked_examples=[example(4, "A taxa é 0,99.", "(1.1 * 0.9 - 1) * 100", "0,99")])
+    assert lp.wrong_examples(wrong)
+    right = plan_with(worked_examples=[example(4, "A taxa é -1%.", "(1.1 * 0.9 - 1) * 100", "-1%")])
+    assert lp.wrong_examples(right) == []
+
+
+def test_t10_one_fifth_rule_in_words_still_wrong_after_a_fix_is_not_shown():
+    rule = 'Passo 2 diz que 20% é "um pouco mais que um quinto"; é exatamente um quinto.'
+    client = FakeClient(reviews_say=[[rule]])
+    with pytest.raises(lp.PlanError) as e:
+        lp.make_plan(client, BODY)
+    assert e.value.code == "math_error" and "um quinto" in e.value.message
+    assert len(client.calls) == 2 and len(client.reviews) == 2  # never more than one fix
+
+
+def test_prompt_carries_the_pilot_rules():
+    for rule in ("=B2*C2", "never divide it by 100 again", "0.99 - 1 = -0.01",
+                 "20% is exactly one fifth", "how often something appears on the ENEM"):
+        assert rule in lp.SYSTEM
+
+
+def test_old_cached_plans_are_not_served():
+    assert json.loads(lp.Request.parse(BODY).cache_key())[0] == lp.PLAN_VERSION == 2

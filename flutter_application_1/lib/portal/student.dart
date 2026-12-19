@@ -4,17 +4,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_scope.dart';
 import '../assistant.dart';
-import '../main.dart' show ChatScreen;
 import '../practice.dart' show skillNamesPt, skillNamesEn;
 import '../practice_screen.dart';
 import 'account.dart';
-import 'ai_plan.dart' show gradeLabel;
+import 'ai_plan.dart' show gradeLabel, lessonServer;
 import 'checkins.dart';
 import 'lessons.dart';
 import 'parent.dart';
 import 'plan.dart';
 import 'questions.dart';
 import 'store.dart';
+import 'student_ai.dart';
 import 'ui.dart';
 
 /// Questions the student saved. Starts with the two from the design.
@@ -98,6 +98,16 @@ class StudentHome extends StatelessWidget {
                   context, plan == null ? const PlanMaker() : PlanView(plan: plan, saved: true)),
             ),
           ),
+          if (lessonServer.isNotEmpty)
+            ListCard(
+              key: const Key('student-ai'),
+              icon: Ic.starSmall,
+              iconSize: 15,
+              title: context.tr('Crie sua aula com IA', 'Make a lesson with AI'),
+              subtitle: context.tr('Escolha o tema e o tempo; a IA escreve com base na BNCC',
+                  'Pick the topic and time; the AI writes it from the BNCC'),
+              onTap: () => pushPortal(context, const StudentAiLesson()),
+            ),
           ListCard(
             key: const Key('student-setup'),
             icon: Ic.listMint,
@@ -148,21 +158,9 @@ class StudentHome extends StatelessWidget {
             onTap: () => portalNote(context, 'A biblioteca ainda não está pronta.',
                 'The library is not built yet.'),
           ),
-          if (app.assistant != null)
-            ListCard(
-              key: const Key('student-safety'),
-              icon: Ic.info,
-              iconSize: 16,
-              tileColor: p.warn,
-              title: context.tr('Segurança em Perus', 'Safety in Perus'),
-              subtitle: context.tr('Dados oficiais da SSP-SP em linguagem simples',
-                  'Official SSP-SP data in plain language'),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => ChatScreen(assistant: app.assistant!, voice: app.voice))),
-            ),
         ]),
         Gap(10, [
-          Text(SafetyAssistant.emergencyLine, style: ts(12, 17, sb, const Color(0xFFB3261E))),
+          Text(SafetyAssistant.emergencyLine, key: const Key('home-emergency'), style: ts(10, 14, md, p.muted)),
           Align(
             alignment: Alignment.centerLeft,
             child: Tap(

@@ -1,15 +1,20 @@
 // "Meu plano de estudo": a learner builds their own study plan.
-// The plan is put together by code from the roadmap lessons and practice
-// already in the app. It is not written by AI. It stays on this device.
+// The calendar is put together by code from the roadmap lessons and practice
+// already in the app, starting with what the check-in said needs help. It
+// stays on this device. Lessons the app doesn't have are written by the AI
+// lesson server when the learner opens that day (only topic, grade and time
+// are sent). The AI never builds the calendar itself.
 import 'package:material_ui/material_ui.dart';
 
+import 'account.dart';
+import 'ai_plan.dart';
 import 'checkins.dart';
 import 'lessons.dart';
 import 'questions.dart';
 import 'student.dart';
 import 'ui.dart';
 
-enum PlanTopic { percentages, water }
+enum PlanTopic { gaps, percentages, water }
 
 enum PlanGoal { school, enem, own }
 
@@ -23,6 +28,7 @@ class PlanStep {
     required this.minutes,
     required this.open,
     this.inApp = true,
+    this.ai,
   });
 
   final String titlePt, titleEn, kindPt, kindEn;
@@ -33,12 +39,20 @@ class PlanStep {
 
   /// False when the material is not in the app yet.
   final bool inApp;
+
+  /// When set, the AI lesson server can write this lesson if it isn't in the app.
+  final LessonTopic? ai;
+
+  /// True when the AI writes this step (not in the app, and a server is set).
+  bool get byAi => !inApp && ai != null && lessonServer.isNotEmpty;
 }
 
 enum PlanOpen { discountLesson, waterLesson, discountPractice, waterPractice, notReady, enemLink }
 
 /// The lessons a plan can use, in roadmap order.
+/// [PlanTopic.gaps] has no fixed list: see [gapSteps].
 List<PlanStep> catalog(PlanTopic topic) => switch (topic) {
+      PlanTopic.gaps => const [],
       PlanTopic.percentages => const [
           PlanStep(
               titlePt: 'O que significa 10%?',
@@ -47,7 +61,8 @@ List<PlanStep> catalog(PlanTopic topic) => switch (topic) {
               kindEn: 'Lesson',
               minutes: 8,
               open: PlanOpen.notReady,
-              inApp: false),
+              inApp: false,
+              ai: LessonTopic('Porcentagens: o que significa 10%', 'Percentages: what 10% means')),
           PlanStep(
               titlePt: 'Descontos e preços',
               titleEn: 'Discounts and prices',
@@ -69,7 +84,8 @@ List<PlanStep> catalog(PlanTopic topic) => switch (topic) {
               kindEn: 'Lesson',
               minutes: 12,
               open: PlanOpen.notReady,
-              inApp: false),
+              inApp: false,
+              ai: LessonTopic('Porcentagens: comparar duas ofertas', 'Percentages: comparing two offers')),
           PlanStep(
               titlePt: 'Revisão: 5 questões',
               titleEn: 'Review: 5 questions',
@@ -96,6 +112,40 @@ List<PlanStep> catalog(PlanTopic topic) => switch (topic) {
         ],
     };
 
+/// Lessons for the areas the check-in said need help, worst first.
+/// Percentages use the lesson and practice in the app; other areas get a
+/// lesson the AI writes when the learner opens it.
+List<PlanStep> gapSteps(List<Topic> gaps) {
+  final steps = <PlanStep>[];
+  var discount = false;
+  for (final t in gaps) {
+    if (t == Topic.percentages || t == Topic.offers) {
+      if (discount) continue;
+      discount = true;
+      steps.addAll(catalog(PlanTopic.percentages).where((s) => s.inApp && s.open != PlanOpen.enemLink).take(2));
+      continue;
+    }
+    final (pt, en) = switch (t) {
+      Topic.fractions => ('Frações e proporção', 'Fractions and ratios'),
+      Topic.numbers => ('Números e operações', 'Numbers and operations'),
+      Topic.algebra => ('Álgebra e equações', 'Algebra and equations'),
+      Topic.geometry => ('Geometria e medidas', 'Geometry and measures'),
+      Topic.data => ('Estatística e probabilidade', 'Statistics and probability'),
+      _ => ('', ''),
+    };
+    steps.add(PlanStep(
+        titlePt: pt,
+        titleEn: en,
+        kindPt: 'Aula',
+        kindEn: 'Lesson',
+        minutes: 15,
+        open: PlanOpen.notReady,
+        inApp: false,
+        ai: aiTopicFor(t)));
+  }
+  return steps;
+}
+
 const _enemStep = PlanStep(
   titlePt: 'Provas anteriores do ENEM (site do Inep)',
   titleEn: 'Past ENEM exams (INEP website)',
@@ -120,9 +170,13 @@ class StudyPlan {
     required this.daysPerWeek,
     required this.sessions,
     required this.skippedIntro,
+    this.gaps = const [],
   });
 
   final PlanTopic topic;
+
+  /// For a [PlanTopic.gaps] plan: the areas it covers, in order.
+  final List<Topic> gaps;
   final PlanGoal goal;
   final int minutesPerDay, daysPerWeek;
   final List<PlanSession> sessions;
@@ -145,8 +199,11 @@ StudyPlan buildPlan({
 
   /// Set when restoring a saved plan, so it is rebuilt exactly as it was.
   bool? skipIntro,
+
+  /// For [PlanTopic.gaps]: the areas that need help, worst first.
+  List<Topic> gaps = const [],
 }) {
-  var steps = catalog(topic);
+  var steps = topic == PlanTopic.gaps ? gapSteps(gaps) : catalog(topic);
   var skipped = false;
   if (skipIntro != null) {
     if (skipIntro && topic == PlanTopic.percentages) {
@@ -160,7 +217,7 @@ StudyPlan buildPlan({
       skipped = true;
     }
   }
-  if (goal == PlanGoal.enem && topic == PlanTopic.percentages) {
+  if (goal == PlanGoal.enem && topic != PlanTopic.water) {
     steps = [...steps, _enemStep];
   }
   final sessions = <PlanSession>[];
@@ -183,7 +240,16 @@ StudyPlan buildPlan({
     daysPerWeek: daysPerWeek,
     sessions: sessions,
     skippedIntro: skipped,
+    gaps: topic == PlanTopic.gaps ? gaps : const [],
   );
+}
+
+/// Areas the last check-in said need help, most wrong answers first.
+List<Topic> helpTopics(List<TopicResult>? results) {
+  if (results == null) return const [];
+  final help = strengths(results).help.toList()
+    ..sort((a, b) => (b.answered - b.right).compareTo(a.answered - a.right));
+  return [for (final r in help) r.topic];
 }
 
 /// The learner's saved plan. Kept on this device across restarts (store.dart).
@@ -193,6 +259,11 @@ final ValueNotifier<StudyPlan?> myPlan = ValueNotifier<StudyPlan?>(null);
 final ValueNotifier<List<TopicResult>?> lastCheckin = ValueNotifier<List<TopicResult>?>(null);
 
 void openPlanStep(BuildContext context, PlanStep s) {
+  if (s.byAi) {
+    pushPortal(context,
+        AiLesson(minutes: s.minutes, grade: currentGrade(), topic: s.ai!, audience: 'student'));
+    return;
+  }
   switch (s.open) {
     case PlanOpen.discountLesson:
       pushPortal(context, const DiscountLesson());
@@ -234,7 +305,7 @@ class PlanMaker extends StatefulWidget {
 }
 
 class _PlanMakerState extends State<PlanMaker> {
-  PlanTopic topic = PlanTopic.percentages;
+  late PlanTopic topic = helpTopics(lastCheckin.value).isNotEmpty ? PlanTopic.gaps : PlanTopic.percentages;
   PlanGoal goal = PlanGoal.school;
   int minutes = 15;
   int days = 3;
@@ -243,6 +314,8 @@ class _PlanMakerState extends State<PlanMaker> {
   Widget build(BuildContext context) {
     final p = context.pal;
     final checkin = lastCheckin.value;
+    final gaps = helpTopics(checkin);
+    final ai = lessonServer.isNotEmpty;
     return PortalPage(
       gap: 13,
       actions: [
@@ -258,6 +331,7 @@ class _PlanMakerState extends State<PlanMaker> {
                   minutesPerDay: minutes,
                   daysPerWeek: days,
                   checkin: checkin,
+                  gaps: gaps,
                 )))),
       ],
       children: [
@@ -271,9 +345,13 @@ class _PlanMakerState extends State<PlanMaker> {
           SectionTitle(context.tr('O que você quer estudar?', 'What do you want to study?')),
           ChipRow<PlanTopic>(
             gap: 6,
-            options: PlanTopic.values,
+            options: [
+              for (final t in PlanTopic.values)
+                if (t != PlanTopic.gaps || gaps.isNotEmpty) t
+            ],
             value: topic,
             label: (t) => switch (t) {
+              PlanTopic.gaps => context.tr('Onde preciso de ajuda', 'Where I need help'),
               PlanTopic.percentages => context.tr('Matemática · Porcentagens', 'Math · Percentages'),
               PlanTopic.water => context.tr('Ciências · Água', 'Science · Water'),
             },
@@ -308,7 +386,15 @@ class _PlanMakerState extends State<PlanMaker> {
             onChanged: (v) => setState(() => days = v),
           ),
         ]),
-        if (checkin != null && topic == PlanTopic.percentages)
+        if (topic == PlanTopic.gaps)
+          Note(
+              context.tr(
+                  'Começa pelo que o diagnóstico mostrou: ${gaps.map((t) => topicName(context, t)).join(', ')}.',
+                  'Starts with what your check-in showed: ${gaps.map((t) => topicName(context, t)).join(', ')}.'),
+              key: const Key('plan-gaps-note'),
+              icon: Ic.check,
+              small: true)
+        else if (checkin != null && topic == PlanTopic.percentages)
           Note(
               context.tr('Seu diagnóstico entra no plano.', 'Your check-in is used in the plan.'),
               icon: Ic.check,
@@ -324,8 +410,13 @@ class _PlanMakerState extends State<PlanMaker> {
                     decoration: TextDecoration.underline, decorationColor: p.accentText)),
           ),
         Note(
-            context.tr('O plano é montado pelo app com as aulas das trilhas. Não é escrito por IA e fica só neste aparelho.',
-                'The app builds the plan from the roadmap lessons. It is not written by AI and stays on this device.'),
+            ai
+                ? context.tr(
+                    'O app monta o calendário, que fica só neste aparelho. Aulas que o app ainda não tem são escritas pela IA quando você abre o dia. Só o tema, a série e o tempo são enviados.',
+                    'The app builds the calendar, which stays on this phone. Lessons the app doesn\'t have yet are written by the AI when you open that day. Only the topic, grade and time are sent.')
+                : context.tr('Seu plano é feito com as aulas deste app, sem IA. Fica salvo só neste aparelho.',
+                    'Your plan is made from the lessons in this app, not by AI. It is saved only on this phone.'),
+            key: const Key('plan-note'),
             icon: Ic.lock,
             small: true),
       ],
@@ -343,6 +434,7 @@ class PlanView extends StatelessWidget {
     final p = context.pal;
     final total = plan.sessions.fold(0, (a, s) => a + s.minutes);
     final topic = switch (plan.topic) {
+      PlanTopic.gaps => context.tr('Onde preciso de ajuda', 'Where I need help'),
       PlanTopic.percentages => context.tr('Porcentagens', 'Percentages'),
       PlanTopic.water => context.tr('Água e evaporação', 'Water and evaporation'),
     };
@@ -383,8 +475,9 @@ class PlanView extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 2),
                     child: Text(
                         '${context.tr(step.kindPt, step.kindEn)} · ${context.tr(step.titlePt, step.titleEn)} · ${step.minutes} min'
-                        '${step.inApp ? '' : context.tr(' (em breve)', ' (coming soon)')}',
-                        style: ts(11, 15, md, step.inApp ? p.muted : p.muted.withValues(alpha: 0.6))),
+                        '${step.inApp ? '' : step.byAi ? context.tr(' · IA', ' · AI') : context.tr(' (em breve)', ' (coming soon)')}',
+                        style: ts(11, 15, md,
+                            step.inApp ? p.muted : step.byAi ? p.accentText : p.muted.withValues(alpha: 0.6))),
                   ),
                 ),
             ]),
@@ -449,8 +542,11 @@ class PlanView extends StatelessWidget {
               small: true),
         Gap(7, [for (var i = 0; i < plan.sessions.length; i++) session(i, plan.sessions[i])]),
         Note(
-            context.tr('Toque numa atividade para abrir. Montado pelo app a partir das trilhas, sem IA. Mostre a alguém da família se quiser ajuda.',
-                'Tap an activity to open it. Built by the app from the roadmaps, without AI. Show it to someone in your family if you want help.'),
+            lessonServer.isNotEmpty
+                ? context.tr('Toque numa atividade para abrir. Aulas marcadas "IA" são escritas pela IA quando você abre; confira com seu professor. Mostre a alguém da família se quiser ajuda.',
+                    'Tap an activity to open it. Lessons marked "AI" are written by the AI when you open them; check with your teacher. Show it to someone in your family if you want help.')
+                : context.tr('Toque numa atividade para abrir. Montado pelo app a partir das trilhas, sem IA. Mostre a alguém da família se quiser ajuda.',
+                    'Tap an activity to open it. Built by the app from the roadmaps, without AI. Show it to someone in your family if you want help.'),
             icon: Ic.infoNote,
             weight: md),
       ],

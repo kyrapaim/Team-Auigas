@@ -454,6 +454,14 @@ LessonTopic? lessonTopicFor(Topic t) => switch (t) {
       _ => null,
     };
 
+/// The lesson topic a student or a study plan asks the AI for, per area.
+/// Statistics has no matching lesson topic yet.
+LessonTopic? aiTopicFor(Topic t) => switch (t) {
+      Topic.percentages || Topic.offers => const LessonTopic('Porcentagens', 'Percentages'),
+      Topic.numbers => const LessonTopic('Números decimais', 'Decimals'),
+      _ => lessonTopicFor(t),
+    };
+
 class CheckinResults extends StatelessWidget {
   const CheckinResults({super.key, required this.items, required this.answers, this.grade = 7});
   final List<CheckinItem> items;
@@ -606,8 +614,8 @@ class CheckinResults extends StatelessWidget {
           ],
         ),
         Note(
-            context.tr('Questões escritas pela equipe com base na BNCC (MEC) e na Matriz de Referência do ENEM (INEP). Códigos em revisão.',
-                'Questions written by the team, based on the BNCC (MEC) and the ENEM reference framework (INEP). Codes under review.'),
+            context.tr('Nossa equipe escreveu estas questões usando o currículo das escolas do Brasil (BNCC) e os temas do ENEM. Ainda estamos conferindo as etiquetas.',
+                'Our team wrote these questions using Brazil\'s school curriculum (BNCC) and the ENEM topics. We\'re still double-checking the labels.'),
             icon: Ic.infoNote,
             weight: md),
         Note(
