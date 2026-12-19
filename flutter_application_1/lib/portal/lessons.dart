@@ -1,10 +1,11 @@
-// Learning roadmaps, the math roadmap and two lessons. Figma section
+// Learning roadmaps, the learner's trail (from their study plan) and two lessons. Figma section
 // "Student lessons & roadmaps" (node 35:2784).
 import 'package:material_ui/material_ui.dart';
 
 import 'account.dart';
 import 'ai_plan.dart';
 import 'checkins.dart';
+import 'plan.dart';
 import 'questions.dart';
 import 'student.dart';
 import 'ui.dart';
@@ -13,17 +14,23 @@ class RoadmapsScreen extends StatelessWidget {
   const RoadmapsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: Listenable.merge([myPlan, activeKid]), builder: (context, _) => _build(context));
+
+  Widget _build(BuildContext context) {
     final p = context.pal;
+    final plan = myPlan.value;
+    final days = plan?.sessions.length ?? 0;
+    final next = plan != null && plan.done < days ? plan.sessions[plan.done].steps.first : null;
     return PortalPage(
       darkBack: true,
       gap: 13,
       actions: [
-        PButton(context.tr('Continuar matemática', 'Continue math'),
+        PButton(context.tr('Abrir minha trilha', 'Open my trail'),
             key: const Key('roadmaps-continue'),
             icon: Ic.arrow,
             vertical: 11,
-            onTap: () => pushPortal(context, const MathRoadmap())),
+            onTap: () => pushPortal(context, const MyTrail())),
         PButton(context.tr('Descobrir meu ponto de partida', 'Find my starting point'),
             icon: Ic.signalMint,
             primary: false,
@@ -42,23 +49,25 @@ class RoadmapsScreen extends StatelessWidget {
         ),
         LevelRow(
           label: context.tr('Seu nível', 'Your level'),
-          value: context.tr('7º ano · Fundamental', '7th grade · Middle school'),
+          value: gradeLabel(currentGrade(), context.en),
         ),
         Gap(7, [
           SectionTitle(context.tr('Escolha uma matéria', 'Choose a subject')),
           ListCard(
             key: const Key('roadmap-math'),
             icon: Ic.math,
-            title: context.tr('Matemática', 'Math'),
-            subtitle: context.tr('Porcentagens · 1 de 4 aulas concluída',
-                'Percentages · 1 of 4 lessons complete'),
-            onTap: () => pushPortal(context, const MathRoadmap()),
+            title: context.tr('Minha trilha', 'My trail'),
+            subtitle: plan == null
+                ? context.tr('Monte um plano e ele vira sua trilha', 'Build a plan and it becomes your trail')
+                : context.tr('${planTitle(context, plan)} · ${plan.done.clamp(0, days)} de $days dias',
+                    '${planTitle(context, plan)} · ${plan.done.clamp(0, days)} of $days days'),
+            onTap: () => pushPortal(context, const MyTrail()),
           ),
           ListCard(
             icon: Ic.science,
             tileColor: p.mint,
             title: context.tr('Ciências', 'Science'),
-            subtitle: context.tr('Transformações da água · 3 aulas', 'Changes in water · 3 lessons'),
+            subtitle: context.tr('Para onde vai a água? · 15 min', 'Where does the water go? · 15 min'),
             onTap: () => pushPortal(context, const WaterLesson()),
           ),
           ListCard(
@@ -74,7 +83,14 @@ class RoadmapsScreen extends StatelessWidget {
         InfoCard(
           eyebrow: context.tr('SUA PRÓXIMA AULA', 'YOUR NEXT LESSON'),
           children: [
-            Text(context.tr('Descontos e preços · 15 min', 'Discounts and prices · 15 min'),
+            Text(
+                next != null
+                    ? context.tr('${next.titlePt} · ${next.minutes} min', '${next.titleEn} · ${next.minutes} min')
+                    : plan == null
+                        ? context.tr('Descubra seu ponto de partida e monte um plano.',
+                            'Find your starting point and build a plan.')
+                        : context.tr('Plano concluído! Monte outro.', 'Plan complete! Build another one.'),
+                key: const Key('roadmaps-next'),
                 style: ts(13, 17, b, p.text)),
           ],
         ),
@@ -260,48 +276,103 @@ class _TrailPainter extends CustomPainter {
       old.points != points || old.walked != walked || old.done != done || old.road != road;
 }
 
-class MathRoadmap extends StatelessWidget {
-  const MathRoadmap({super.key});
+/// The learner's trail: one stop per day of their own study plan, with real
+/// progress. With no plan yet, it shows the two steps that make one.
+class MyTrail extends StatelessWidget {
+  const MyTrail({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge([myPlan, lastCheckin, activeKid]),
+        builder: (context, _) {
+          final plan = myPlan.value;
+          return plan == null ? const _NoPlanTrail() : _PlanTrail(plan: plan);
+        },
+      );
+}
+
+class _PlanTrail extends StatelessWidget {
+  const _PlanTrail({required this.plan});
+  final StudyPlan plan;
 
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    final grade = currentGrade();
+    final days = plan.sessions;
+    final finished = plan.done >= days.length;
+    final current = finished ? null : days[plan.done];
+    final segments = days.length.clamp(1, 10); // one bar piece per day, at most 10
+
+    String dayTitle(PlanSession s) {
+      final first = context.tr(s.steps.first.titlePt, s.steps.first.titleEn);
+      return s.steps.length == 1 ? first : '$first + ${s.steps.length - 1}';
+    }
+
+    String daySub(int i, PlanSession s) {
+      final ai = s.steps.any((st) => st.byAi) ? context.tr(' · IA', ' · AI') : '';
+      final when = context.tr('Semana ${i ~/ plan.daysPerWeek + 1} · Dia ${i % plan.daysPerWeek + 1}',
+          'Week ${i ~/ plan.daysPerWeek + 1} · Day ${i % plan.daysPerWeek + 1}');
+      final state = i < plan.done
+          ? context.tr('Feito', 'Done')
+          : i == plan.done
+              ? context.tr('Hoje', 'Today')
+              : '';
+      return [when, '${s.minutes} min$ai', if (state.isNotEmpty) state].join(' · ');
+    }
+
+    void openPlan() => pushPortal(context, PlanView(plan: plan, saved: true));
+
     final stops = [
-      TrailStop(context.tr('O que significa 10%?', 'What does 10% mean?'),
-          context.tr('Concluída · 8 min', 'Complete · 8 min'), StopState.done),
-      TrailStop(context.tr('Descontos e preços', 'Discounts and prices'),
-          context.tr('Próxima aula · 15 min', 'Next lesson · 15 min'), StopState.current,
-          onTap: () => pushPortal(context, const DiscountLesson())),
-      TrailStop(context.tr('Compare duas ofertas', 'Compare two offers'),
-          context.tr('Aula 3 · 12 min', 'Lesson 3 · 12 min'), StopState.locked),
-      TrailStop(context.tr('Revisão: 5 questões', 'Review: 5 questions'),
-          context.tr('Aula 4 · 10 min', 'Lesson 4 · 10 min'), StopState.locked),
+      for (final (i, s) in days.indexed)
+        TrailStop(
+          dayTitle(s),
+          daySub(i, s),
+          i < plan.done
+              ? StopState.done
+              : i == plan.done
+                  ? StopState.current
+                  : StopState.locked,
+          onTap: i <= plan.done ? openPlan : null,
+        ),
       TrailStop(context.tr('Chegada!', 'Finish line!'),
-          context.tr('Trilha completa', 'Trail complete'), StopState.locked),
+          context.tr('Plano completo', 'Plan complete'), finished ? StopState.done : StopState.locked),
     ];
+
     return PortalPage(
       darkBack: true,
       gap: 13,
       actions: [
-        PButton(context.tr('Continuar: descontos e preços', 'Continue: discounts and prices'),
-            key: const Key('roadmap-open'),
-            icon: Ic.arrow,
-            vertical: 11,
-            onTap: () => pushPortal(context, const DiscountLesson())),
-        PButton(context.tr('Ver aula de Ciências', 'See science lesson'),
-            icon: Ic.scienceButton,
+        if (current != null)
+          PButton(context.tr('Continuar: ${dayTitle(current)}', 'Continue: ${dayTitle(current)}'),
+              key: const Key('trail-continue'),
+              icon: Ic.arrow,
+              vertical: 11,
+              onTap: () => current.steps.length == 1
+                  ? openPlanStep(context, current.steps.first)
+                  : openPlan())
+        else
+          PButton(context.tr('Fazer um plano novo', 'Make a new plan'),
+              key: const Key('trail-new-plan'),
+              icon: Ic.arrow,
+              vertical: 11,
+              onTap: () => pushPortal(context, const PlanMaker())),
+        PButton(context.tr('Ver meu plano', 'See my plan'),
+            key: const Key('trail-plan'),
+            icon: Ic.routeMint,
             primary: false,
             vertical: 11,
-            onTap: () => pushPortal(context, const WaterLesson())),
+            onTap: openPlan),
       ],
       children: [
         PageIntro(
-          eyebrow: context.tr('TRILHA · MATEMÁTICA · ${gradeLabel(grade, false).toUpperCase()}',
-              'TRAIL · MATH · ${gradeLabel(grade, true).toUpperCase()}'),
-          title: context.tr('Porcentagens no dia a dia', 'Percentages in everyday life'),
-          subtitle: context.tr('Da ideia de “por cem” até comparar preços em situações reais.',
-              'From “per hundred” to comparing prices in everyday situations.'),
+          eyebrow: context.tr('MINHA TRILHA · ${gradeLabel(currentGrade(), false).toUpperCase()}',
+              'MY TRAIL · ${gradeLabel(currentGrade(), true).toUpperCase()}'),
+          title: planTitle(context, plan),
+          subtitle: plan.topic == PlanTopic.gaps
+              ? context.tr('Feita do seu plano de estudo, começando pelo que seu ponto de partida mostrou.',
+                  'Made from your study plan, starting with what your starting point showed.')
+              : context.tr('Feita do seu plano de estudo: um passo por dia.',
+                  'Made from your study plan: one stop per day.'),
           titleSize: 26,
         ),
         Container(
@@ -309,27 +380,71 @@ class MathRoadmap extends StatelessWidget {
           decoration: comicPanel(p, fill: p.accentSoft, radius: 14, shadow: 4),
           child: Gap(7, [
             Row(children: [
-              Expanded(
-                  child: Text(context.tr('Seu caminho', 'Your path'),
-                      style: ts(13, 17, b, p.text))),
-              Text(context.tr('1 de 4 aulas', '1 of 4 lessons'),
-                  style: ts(11, 15, b, p.accentText)),
+              Expanded(child: Text(context.tr('Seu caminho', 'Your path'), style: ts(13, 17, b, p.text))),
+              Text(context.tr('${plan.done.clamp(0, days.length)} de ${days.length} dias',
+                      '${plan.done.clamp(0, days.length)} of ${days.length} days'),
+                  key: const Key('trail-progress'), style: ts(11, 15, b, p.accentText)),
             ]),
-            Segments(total: 4, done: 1, rest: p.card),
+            Segments(total: segments, done: segments * plan.done.clamp(0, days.length) ~/ days.length, rest: p.card),
           ]),
         ),
-        Trail(key: const Key('math-trail'), stops: stops),
-        InfoCard(
-          eyebrow: context.tr('CIÊNCIAS · OUTRA TRILHA', 'SCIENCE · ANOTHER TRAIL'),
-          mint: true,
-          radius: 13,
-          children: [
-            Text(
-                context.tr('Estados da água → evaporação → ciclo da água',
-                    'States of water → evaporation → the water cycle'),
-                style: ts(11, 15, md, p.text)),
-          ],
+        Trail(key: const Key('my-trail'), stops: stops),
+        if (days.any((s) => s.steps.any((st) => st.byAi)))
+          Note(
+              context.tr('Dias com “IA”: a aula é escrita pela IA a partir da BNCC quando você abre o dia.',
+                  'Days marked “AI”: the lesson is written by AI from the BNCC when you open that day.'),
+              icon: Ic.infoNote,
+              small: true),
+      ],
+    );
+  }
+}
+
+class _NoPlanTrail extends StatelessWidget {
+  const _NoPlanTrail();
+
+  @override
+  Widget build(BuildContext context) {
+    final knows = (lastCheckin.value ?? const []).isNotEmpty;
+    final stops = [
+      TrailStop(context.tr('Descobrir seu ponto de partida', 'Find your starting point'),
+          context.tr('6 questões · sem nota', '6 questions · no grade'),
+          knows ? StopState.done : StopState.current,
+          onTap: () => pushPortal(context, const CheckinStart())),
+      TrailStop(context.tr('Montar seu plano de estudo', 'Build your study plan'),
+          context.tr('Tema, tempo e dias', 'Topic, time and days'),
+          knows ? StopState.current : StopState.locked,
+          onTap: knows ? () => pushPortal(context, const PlanMaker()) : null),
+      TrailStop(context.tr('Seguir um dia de cada vez', 'Follow it one day at a time'),
+          context.tr('Sua trilha aparece aqui', 'Your trail shows up here'), StopState.locked),
+    ];
+    return PortalPage(
+      darkBack: true,
+      gap: 13,
+      actions: [
+        if (!knows)
+          PButton(context.tr('Descobrir meu ponto de partida', 'Find my starting point'),
+              key: const Key('trail-start'),
+              icon: Ic.arrow,
+              vertical: 11,
+              onTap: () => pushPortal(context, const CheckinStart())),
+        PButton(context.tr('Montar meu plano', 'Build my plan'),
+            key: const Key('trail-build'),
+            icon: knows ? Ic.arrow : Ic.routeMint,
+            primary: knows,
+            vertical: 11,
+            onTap: () => pushPortal(context, const PlanMaker())),
+      ],
+      children: [
+        PageIntro(
+          eyebrow: context.tr('MINHA TRILHA · ${gradeLabel(currentGrade(), false).toUpperCase()}',
+              'MY TRAIL · ${gradeLabel(currentGrade(), true).toUpperCase()}'),
+          title: context.tr('Sua trilha começa aqui', 'Your trail starts here'),
+          subtitle: context.tr('Descubra seu ponto de partida e monte um plano. Cada dia do plano vira uma parada da trilha.',
+              'Find your starting point and build a plan. Each day of the plan becomes a stop on your trail.'),
+          titleSize: 26,
         ),
+        Trail(key: const Key('my-trail'), stops: stops),
       ],
     );
   }

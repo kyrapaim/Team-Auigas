@@ -16,7 +16,7 @@ That was his impression, so we checked the data. In 2023, only 5.2% of students 
 
 Augustos is a study app for students from 6th grade to the end of high school, and for their parents.
 
-- **Students** find their starting point in math or science with 6 questions, no grade and no timer. They see where they need help, follow a trail of lessons, get a study plan, and practice percentages with hints before answers.
+- **Students** find their starting point in math or science with 6 questions, no grade and no timer. They see where they need help, get a study plan that becomes their learning trail, and practice percentages with hints before answers.
 - **Parents** follow up to five children and get short lessons that help them teach at home. A child who studies on their own phone can share progress with a QR code.
 - **AI lessons** are based on skills from Brazil's national curriculum (BNCC).
 - **Every question and answer can be read aloud**, using the phone's own voice.
@@ -82,9 +82,12 @@ Augustos covers math from 6º ano to the 3ª série do Ensino Médio (the ENEM y
 - **Math and science results are kept side by side.** Taking one doesn't erase the other.
 - **Leads straight into** a lesson for the weakest area, the trail or a study plan. Science suggests the water lesson.
 
-### 3. Learning trail
+### 3. My trail
 
-- **Lessons drawn as a winding road:** done stops are green, the current one is yellow with "you are here", and the rest are locked.
+- **Your study plan, drawn as a winding road.** Each day of the plan is a stop: done days are green, today is yellow with "you are here", and later days are locked. The progress bar counts real days done.
+- **Before there's a plan,** the trail shows the steps that make one: find your starting point, then build your plan.
+- **Days marked "AI"** have their lesson written by the AI from the BNCC when opened.
+- **Each child on a shared phone** sees their own trail.
 - **Built-in lessons** (discounts in math, and "Where does the water go?" about evaporation in science) with steps, materials found at home and a few questions at the end.
 
 ### 4. ENEM percentage practice

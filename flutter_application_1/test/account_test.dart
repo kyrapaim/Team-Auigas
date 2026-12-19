@@ -4,7 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter_application_1/portal/account.dart';
 import 'package:flutter_application_1/portal/checkins.dart';
-import 'package:flutter_application_1/portal/lessons.dart';
 import 'package:flutter_application_1/portal/plan.dart';
 import 'package:flutter_application_1/portal/ui.dart';
 
@@ -212,16 +211,5 @@ void main() {
         expect(box('signup-user'), findsOneWidget);
       }
     }
-  });
-
-  testWidgets('roadmap is drawn as a trail with one current stop', (tester) async {
-    await phone(tester);
-    await tester.pumpWidget(app(const MathRoadmap()));
-    expect(find.byKey(const Key('math-trail')), findsOneWidget);
-    expect(find.text('VOCÊ ESTÁ AQUI'), findsOneWidget);
-    expect(find.byKey(const Key('trail-stop-4')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('trail-stop-1')));
-    await tester.pumpAndSettle();
-    expect(find.byType(DiscountLesson), findsOneWidget);
   });
 }
