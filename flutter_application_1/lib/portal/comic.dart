@@ -135,7 +135,11 @@ class ComicColors {
       );
 }
 
-bool _still(BuildContext context) => MediaQuery.disableAnimationsOf(context);
+/// Freezes the moving scene everywhere. Tests turn this on
+/// (test/flutter_test_config.dart) so screens can settle.
+bool comicStill = false;
+
+bool _still(BuildContext context) => comicStill || MediaQuery.disableAnimationsOf(context);
 
 /// [ms] milliseconds, or none when the phone asks for reduced motion.
 Duration comicTime(BuildContext context, int ms) =>

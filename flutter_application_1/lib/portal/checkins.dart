@@ -75,7 +75,7 @@ const diagnostic89 = [
       source: '$_bnccUnit Números · 8º ano'),
   CheckinItem(Topic.algebra, 'Se 3x − 5 = 10, quanto vale x?', 'If 3x − 5 = 10, what is x?',
       ['3', '5', '15'], 1,
-      source: '$_bnccUnit Álgebra · 8º ano'),
+      source: 'BNCC EF07MA18 · revisão'),
   CheckinItem(Topic.geometry, 'Qual é a área de um triângulo com base 10 cm e altura 6 cm?',
       'What is the area of a triangle with base 10 cm and height 6 cm?',
       ['16 cm²', '30 cm²', '60 cm²'], 1,
@@ -83,9 +83,9 @@ const diagnostic89 = [
   CheckinItem(Topic.data, 'Num dado comum, qual a chance de sair número par?',
       'On a normal die, what is the chance of an even number?', ['1/6', '1/3', '1/2'], 2,
       source: '$_bnccUnit Probabilidade e estatística'),
-  CheckinItem(Topic.fractions, 'Com 2 xícaras de farinha saem 6 pães. Quantas xícaras para 9 pães?',
+  CheckinItem(Topic.algebra, 'Com 2 xícaras de farinha saem 6 pães. Quantas xícaras para 9 pães?',
       '2 cups of flour make 6 rolls. How many cups for 9 rolls?', ['3', '4', '5'], 0,
-      source: '$_bnccUnit Números · proporcionalidade'),
+      source: 'BNCC EF08MA13 · Álgebra'),
 ];
 
 /// 1ª–3ª série do Ensino Médio, in the style of ENEM questions.
@@ -93,7 +93,7 @@ const diagnosticEM = [
   CheckinItem(Topic.percentages, 'Uma conta de luz de R\$ 120 subiu 15%. Qual o novo valor?',
       'A R\$120 power bill went up 15%. What is the new amount?',
       ['R\$ 135', 'R\$ 138', 'R\$ 150'], 1,
-      source: 'ENEM Matriz · Matemática · variação de grandezas'),
+      source: 'ENEM Matriz · Matemática · conhecimentos numéricos'),
   CheckinItem(Topic.algebra, 'Um táxi cobra R\$ 5 fixos mais R\$ 2 por km. Quanto custa uma corrida de 8 km?',
       'A taxi charges R\$5 plus R\$2 per km. How much is an 8 km ride?',
       ['R\$ 16', 'R\$ 21', 'R\$ 40'], 1,
@@ -350,8 +350,7 @@ class _CheckinQuestionState extends State<CheckinQuestion> {
         Segments(total: total, done: index + 1),
         Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-              color: p.accentSoft, borderRadius: BorderRadius.circular(15)),
+          decoration: comicPanel(p, fill: p.accentSoft, radius: 15, shadow: 4),
           child: Gap(5, [
             Text(topicName(context, item.topic).toUpperCase(), style: ts(9, 12, xb, p.accentText)),
             Text(context.tr(item.askPt, item.askEn), style: ts(19, 25, xb, p.text)),
@@ -405,11 +404,12 @@ class _ConfidenceChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? p.accent : p.card,
-          borderRadius: BorderRadius.circular(9),
-          border: selected ? null : Border.all(color: p.border),
+          color: selected ? p.comic.pick : p.card,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: p.ink, width: 3),
+          boxShadow: [BoxShadow(color: p.ink, offset: Offset(selected ? 1 : 3, selected ? 1 : 3))],
         ),
-        child: Text(label, style: ts(11, 15, b, selected ? p.onPrimary : p.text)),
+        child: Text(label, style: ts(12, 15, xb, p.comic.onChoice(selected))),
       ),
     );
   }
@@ -515,7 +515,7 @@ class CheckinResults extends StatelessWidget {
             width: 30,
             height: 30,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: tile, borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: tile, borderRadius: BorderRadius.circular(10), border: Border.all(color: p.ink, width: 2.5)),
             child: Fig(icon, 16),
           ),
           const SizedBox(width: 8),

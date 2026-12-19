@@ -190,7 +190,7 @@ void main() {
     expect(lastCheckin.value, isNull); // not mixed with the student's own
     final split = strengths(account.value!.kids[1].results!);
     expect(split.help, isEmpty);
-    expect(split.strong.length, 6); // one area per question
+    expect(split.strong.length, 5); // 6 questions, 5 areas: two are algebra (Kyra's tag review)
   });
 
   testWidgets('sign-up fits a small phone with big text, in every theme', (tester) async {
