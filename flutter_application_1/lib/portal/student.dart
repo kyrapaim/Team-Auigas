@@ -50,6 +50,7 @@ class StudentHome extends StatelessWidget {
                   'Practice at your own pace with $brandName.'),
           eagle: Ic.eagleHome,
           eagleSize: 102,
+          avatar: myAvatar(102),
           heroPadding: 14,
           heroRadius: 20,
           heroGap: 9,

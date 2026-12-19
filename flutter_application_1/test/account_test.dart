@@ -39,6 +39,37 @@ void main() {
     expect(back.toJson().toString(), isNot(contains('segredo1')));
   });
 
+  test('gender is optional and survives saving', () {
+    for (final g in [null, ...Gender.values]) {
+      final a = Account.create(
+          username: 'ana', password: 'segredo1', role: Role.student, gender: g);
+      expect(Account.fromJson(a.toJson()).gender, g);
+    }
+    // Accounts saved before this field existed still open.
+    final old = Account.create(username: 'ana', password: 'segredo1', role: Role.student).toJson()
+      ..remove('gender');
+    expect(Account.fromJson(old).gender, isNull);
+  });
+
+  testWidgets('each gender shows its character at sign-up and on the home screen', (tester) async {
+    await phone(tester);
+    Finder avatar(Gender g) => find.byWidgetPredicate((w) => w is Avatar && w.gender == g);
+    await tester.pumpWidget(app(const AccountGate()));
+    for (final g in Gender.values) {
+      final card = find.byKey(Key('signup-gender-${g.name}'));
+      await tester.ensureVisible(card);
+      await tester.tap(card);
+      await tester.pumpAndSettle();
+      expect(avatar(g), findsNWidgets(2)); // the card and the welcome banner
+    }
+    account.value = Account.create(
+        username: 'ze', password: 'segredo1', role: Role.parent, gender: Gender.male,
+        kids: [Kid('Lia', 7)]);
+    signedIn.value = true;
+    await tester.pumpAndSettle();
+    expect(avatar(Gender.male), findsOneWidget);
+  });
+
   test('every diagnostic answer key is right', () {
     String key(CheckinItem q) => q.options[q.answer];
     expect(diagnostic67.map(key), ['R\$ 4', '1/2', 'R\$ 40', '8', '16 cm', '6']);

@@ -19,6 +19,44 @@ import 'ui.dart';
 
 enum Role { student, parent }
 
+/// Optional. Only picks the avatar, and stays on this phone like the rest.
+enum Gender { male, female, nonBinary }
+
+/// José, Maria or Augustos, the characters from the presentation.
+String avatarFile(Gender g) => switch (g) {
+      Gender.male => 'assets/avatars/jose.png',
+      Gender.female => 'assets/avatars/maria.png',
+      Gender.nonBinary => 'assets/avatars/augustos.png',
+    };
+
+/// The avatar in a yellow circle, as in the presentation.
+class Avatar extends StatelessWidget {
+  const Avatar(this.gender, this.size, {super.key});
+  final Gender gender;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        padding: EdgeInsets.all(size * .05),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFD95E),
+          shape: BoxShape.circle,
+          border: Border.all(color: const Color(0xFF1D1D1D), width: 2),
+        ),
+        child: ClipOval(
+          child: Image.asset(avatarFile(gender), fit: BoxFit.contain, excludeFromSemantics: true),
+        ),
+      );
+}
+
+/// The signed-up user's avatar, or null (the page keeps its own eagle).
+Widget? myAvatar(double size) {
+  final g = account.value?.gender;
+  return g == null ? null : Avatar(g, size);
+}
+
 const maxKids = 5;
 
 /// A child a parent follows. Only a nickname and a grade, never a full name.
@@ -52,6 +90,7 @@ class Account {
     required this.hash,
     required this.role,
     this.grade = 7,
+    this.gender,
     List<Kid>? kids,
   }) : kids = kids ?? [];
 
@@ -61,6 +100,7 @@ class Account {
     required String password,
     required Role role,
     int grade = 7,
+    Gender? gender,
     List<Kid>? kids,
   }) {
     final rnd = Random.secure();
@@ -71,6 +111,7 @@ class Account {
         hash: hashPassword(password, salt),
         role: role,
         grade: grade,
+        gender: gender,
         kids: kids);
   }
 
@@ -79,6 +120,9 @@ class Account {
 
   /// The student's own grade (6–12). Parents use [kids] instead.
   int grade;
+
+  /// Null when the user did not choose one.
+  final Gender? gender;
   final List<Kid> kids;
 
   bool checks(String password) => hashPassword(password, salt) == hash;
@@ -89,6 +133,7 @@ class Account {
         'hash': hash,
         'role': role.name,
         'grade': grade,
+        'gender': gender?.name,
         'kids': [for (final k in kids) k.toJson()],
       };
 
@@ -98,6 +143,7 @@ class Account {
         hash: j['hash'] as String,
         role: Role.values.byName(j['role'] as String),
         grade: j['grade'] as int,
+        gender: Gender.values.asNameMap()[j['gender']],
         kids: [for (final k in j['kids'] as List) Kid.fromJson(k as Map<String, dynamic>)],
       );
 }
@@ -231,6 +277,7 @@ class SignUpScreen extends StatefulWidget {
 
 class _SignUpScreenState extends State<SignUpScreen> {
   Role? role;
+  Gender? gender;
   int step = 0; // 0: who and login, 1: grade or children
   final user = TextEditingController();
   final pass = TextEditingController();
@@ -279,7 +326,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
           ]
         : null;
     account.value = Account.create(
-        username: user.text.trim(), password: pass.text, role: role!, grade: grade, kids: kids);
+        username: user.text.trim(), password: pass.text, role: role!, grade: grade, gender: gender, kids: kids);
     activeKid.value = 0;
     signedIn.value = true;
     if (diagnostic) nav.push(MaterialPageRoute(builder: (_) => const PortalScope(child: CheckinStart())));
@@ -314,6 +361,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
               'It takes 1 minute. It stays on this phone only.'),
           eagle: Ic.eagleHome,
           eagleSize: 92,
+          avatar: gender == null ? null : Avatar(gender!, 92),
         ),
         Gap(6, [
           SectionTitle(context.tr('Quem vai usar?', 'Who is using the app?')),
@@ -333,6 +381,27 @@ class _SignUpScreenState extends State<SignUpScreen> {
             selected: role == Role.parent,
             onTap: () => setState(() => role = Role.parent),
           ),
+        ]),
+        Gap(6, [
+          SectionTitle(context.tr('Qual é o seu gênero?', 'What is your gender?')),
+          Text(
+              context.tr('Opcional. Serve só para escolher o seu avatar.',
+                  'Optional. It only picks your avatar.'),
+              style: ts(11, 15, md, p.muted)),
+          Row(children: [
+            for (final g in Gender.values) ...[
+              if (g != Gender.values.first) const SizedBox(width: 8),
+              Expanded(
+                child: _GenderCard(
+                  key: Key('signup-gender-${g.name}'),
+                  gender: g,
+                  selected: gender == g,
+                  // A second tap clears the choice, since it is optional.
+                  onTap: () => setState(() => gender = gender == g ? null : g),
+                ),
+              ),
+            ],
+          ]),
         ]),
         PortalField(
           key: const Key('signup-user'),
@@ -453,6 +522,38 @@ class _SignUpScreenState extends State<SignUpScreen> {
   }
 }
 
+class _GenderCard extends StatelessWidget {
+  const _GenderCard(
+      {super.key, required this.gender, required this.selected, required this.onTap});
+  final Gender gender;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final label = switch (gender) {
+      Gender.male => context.tr('Masculino', 'Male'),
+      Gender.female => context.tr('Feminino', 'Female'),
+      Gender.nonBinary => context.tr('Não binário', 'Non-binary'),
+    };
+    return Tap(
+      label: label,
+      selected: selected,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
+        decoration: cardBox(p, 12, selected: selected),
+        child: Column(children: [
+          Avatar(gender, 64),
+          const SizedBox(height: 6),
+          Text(label, textAlign: TextAlign.center, style: ts(12, 16, b, p.text)),
+        ]),
+      ),
+    );
+  }
+}
+
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
 
@@ -499,6 +600,7 @@ class _SignInScreenState extends State<SignInScreen> {
           subtitle: context.tr('Digite sua senha para continuar.', 'Enter your password to continue.'),
           eagle: Ic.eagleHome,
           eagleSize: 92,
+          avatar: myAvatar(92),
         ),
         PortalField(
           key: const Key('signin-pass'),
