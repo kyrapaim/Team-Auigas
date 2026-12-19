@@ -1,5 +1,5 @@
 {
-  "_about": "Pilot. Original Portuguese descriptions, not quotations. Year denotes the applicable EF resolution. See docs/curriculum_licensing.md before changing verified.",
+  "_about": "Original Portuguese summaries. Year refers to the EF resolution. See docs/curriculum_licensing.md for source checks and reuse status.",
   "items": [
     {
       "code": "EF06MA13",
@@ -83,6 +83,348 @@
         "enem"
       ],
       "url": "https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf#page=319",
+      "year": 2017,
+      "verified": false
+    },
+    {
+      "code": "EF06MA07",
+      "source": "BNCC",
+      "subject": "matematica",
+      "grade": 6,
+      "text": "Represente a mesma parte de uma folha com divisões diferentes. Ordene as frações, reconheça as equivalentes e mostre como uma divisão também pode dar uma fração.",
+      "keywords": [
+        "fração",
+        "fracao",
+        "frações",
+        "fracoes",
+        "fraction",
+        "fractions",
+        "equivalência",
+        "equivalencia",
+        "equivalentes",
+        "equivalent"
+      ],
+      "url": "https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf#page=303",
+      "year": 2017,
+      "verified": false
+    },
+    {
+      "code": "EF06MA08",
+      "source": "BNCC",
+      "subject": "matematica",
+      "grade": 6,
+      "text": "Use uma reta para localizar o mesmo valor escrito como fração e como decimal. Converta nos dois sentidos, por exemplo de 3/4 para 0,75 e de volta.",
+      "keywords": [
+        "decimal",
+        "decimais",
+        "decimals",
+        "fração",
+        "fracao",
+        "fraction"
+      ],
+      "url": "https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf#page=303",
+      "year": 2017,
+      "verified": false
+    },
+    {
+      "code": "EF06MA09",
+      "source": "BNCC",
+      "subject": "matematica",
+      "grade": 6,
+      "text": "Invente uma partilha de objetos em grupos iguais. Encontre uma fração da coleção que dê um número inteiro e confira o resultado com e sem calculadora.",
+      "keywords": [
+        "fração",
+        "fracao",
+        "frações",
+        "fracoes",
+        "fraction",
+        "fractions",
+        "quantidade",
+        "quantity"
+      ],
+      "url": "https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf#page=303",
+      "year": 2017,
+      "verified": false
+    },
+    {
+      "code": "EF06MA10",
+      "source": "BNCC",
+      "subject": "matematica",
+      "grade": 6,
+      "text": "Desenhe partes da mesma unidade. Crie um problema de juntar ou retirar partes e use divisões de mesmo tamanho para somar ou subtrair as frações.",
+      "keywords": [
+        "fração",
+        "fracao",
+        "frações",
+        "fracoes",
+        "fraction",
+        "fractions",
+        "soma",
+        "subtração",
+        "subtracao",
+        "addition",
+        "subtraction"
+      ],
+      "url": "https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf#page=303",
+      "year": 2017,
+      "verified": false
+    },
+    {
+      "code": "EF06MA11",
+      "source": "BNCC",
+      "subject": "matematica",
+      "grade": 6,
+      "text": "Crie um desafio com valores decimais positivos. Explore soma, diferença, produto, divisão e potências. Arredonde os valores para verificar se a ordem de grandeza do resultado é plausível.",
+      "keywords": [
+        "decimal",
+        "decimais",
+        "decimals",
+        "arredondamento",
+        "rounding"
+      ],
+      "url": "https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf#page=303",
+      "year": 2017,
+      "verified": false
+    },
+    {
+      "code": "EF06MA24",
+      "source": "BNCC",
+      "subject": "matematica",
+      "grade": 6,
+      "text": "Desenhe um piso retangular em uma malha e conte os quadradinhos. Corte pela diagonal e compare a área de cada triângulo com a do piso inteiro, sem recorrer a fórmulas.",
+      "keywords": [
+        "área",
+        "area",
+        "áreas",
+        "areas",
+        "triângulo",
+        "triangulo",
+        "retângulo",
+        "retangulo",
+        "triangle",
+        "rectangle"
+      ],
+      "url": "https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf#page=305",
+      "year": 2017,
+      "verified": false
+    },
+    {
+      "code": "EF06MA29",
+      "source": "BNCC",
+      "subject": "matematica",
+      "grade": 6,
+      "text": "Construa quadrados de lados diferentes numa malha. Compare o contorno e a superfície ao dobrar e reduzir pela metade o lado. Descubra qual medida muda na mesma proporção que o lado.",
+      "keywords": [
+        "área",
+        "area",
+        "áreas",
+        "areas",
+        "perímetro",
+        "perimetro",
+        "perímetros",
+        "perimetros",
+        "perimeter",
+        "perimeters",
+        "quadrado",
+        "square"
+      ],
+      "url": "https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf#page=305",
+      "year": 2017,
+      "verified": false
+    },
+    {
+      "code": "EF07MA08",
+      "source": "BNCC",
+      "subject": "matematica",
+      "grade": 7,
+      "text": "Compare frações em situações de partilha, divisão e comparação de quantidades. Explique também como aplicar uma fração a um valor e ordene os resultados usando a mesma referência.",
+      "keywords": [
+        "fração",
+        "fracao",
+        "frações",
+        "fracoes",
+        "fraction",
+        "fractions",
+        "comparação",
+        "comparacao",
+        "compare"
+      ],
+      "url": "https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf#page=309",
+      "year": 2017,
+      "verified": false
+    },
+    {
+      "code": "EF07MA09",
+      "source": "BNCC",
+      "subject": "matematica",
+      "grade": 7,
+      "text": "Represente uma razão como fração. Se há duas fichas amarelas para três verdes, explique por que a razão entre amarelas e verdes é 2/3 e a parte amarela do total é 2/5.",
+      "keywords": [
+        "fração",
+        "fracao",
+        "frações",
+        "fracoes",
+        "fraction",
+        "fractions",
+        "razão",
+        "razao",
+        "ratio"
+      ],
+      "url": "https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf#page=309",
+      "year": 2017,
+      "verified": false
+    },
+    {
+      "code": "EF07MA18",
+      "source": "BNCC",
+      "subject": "matematica",
+      "grade": 7,
+      "text": "Invente um problema com uma quantidade desconhecida que leve a uma igualdade como 3x + 2 = 17. Faça a mesma operação nos dois lados até isolar x e teste a solução na situação inicial.",
+      "keywords": [
+        "equação",
+        "equacao",
+        "equações",
+        "equacoes",
+        "equation",
+        "equations",
+        "incógnita",
+        "incognita",
+        "igualdade",
+        "unknown",
+        "equality"
+      ],
+      "url": "https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf#page=309",
+      "year": 2017,
+      "verified": false
+    },
+    {
+      "code": "EF07MA31",
+      "source": "BNCC",
+      "subject": "matematica",
+      "grade": 7,
+      "text": "Recorte e reorganize figuras para descobrir como calcular a superfície de triângulos e quadriláteros. Justifique cada expressão usando a base e a altura correspondentes.",
+      "keywords": [
+        "área",
+        "area",
+        "áreas",
+        "areas",
+        "triângulo",
+        "triangulo",
+        "quadrilátero",
+        "quadrilatero",
+        "triangle",
+        "quadrilateral"
+      ],
+      "url": "https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf#page=311",
+      "year": 2017,
+      "verified": false
+    },
+    {
+      "code": "EF07MA32",
+      "source": "BNCC",
+      "subject": "matematica",
+      "grade": 7,
+      "text": "Crie uma planta em formato de L. Divida a superfície em retângulos ou triângulos sem sobreposição e confira a área usando outra divisão da mesma planta.",
+      "keywords": [
+        "área",
+        "area",
+        "áreas",
+        "areas",
+        "decomposição",
+        "decomposicao",
+        "decomposition"
+      ],
+      "url": "https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf#page=311",
+      "year": 2017,
+      "verified": false
+    },
+    {
+      "code": "EF07MA33",
+      "source": "BNCC",
+      "subject": "matematica",
+      "grade": 7,
+      "text": "Meça a volta de objetos circulares com um fio. Divida cada medida pelo diâmetro correspondente, compare os resultados com π e estime o comprimento de outra circunferência.",
+      "keywords": [
+        "perímetro",
+        "perimetro",
+        "perímetros",
+        "perimetros",
+        "perimeter",
+        "perimeters",
+        "circunferência",
+        "circunferencia",
+        "diâmetro",
+        "diametro",
+        "circumference",
+        "diameter"
+      ],
+      "url": "https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf#page=311",
+      "year": 2017,
+      "verified": false
+    },
+    {
+      "code": "EF08MA07",
+      "source": "BNCC",
+      "subject": "matematica",
+      "grade": 8,
+      "text": "Encontre pares de números que satisfazem uma equação linear com duas incógnitas. Marque os pontos no plano cartesiano e explique a relação entre a reta e as soluções.",
+      "keywords": [
+        "equação",
+        "equacao",
+        "equações",
+        "equacoes",
+        "equation",
+        "equations",
+        "reta",
+        "gráfico",
+        "grafico",
+        "line",
+        "graph"
+      ],
+      "url": "https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf#page=315",
+      "year": 2017,
+      "verified": false
+    },
+    {
+      "code": "EF08MA08",
+      "source": "BNCC",
+      "subject": "matematica",
+      "grade": 8,
+      "text": "Crie duas pistas sobre os preços de dois produtos. Escreva uma equação linear para cada pista, resolva o sistema e interprete o ponto de encontro das retas no contexto da compra.",
+      "keywords": [
+        "equação",
+        "equacao",
+        "equações",
+        "equacoes",
+        "equation",
+        "equations",
+        "sistema",
+        "sistemas",
+        "system",
+        "systems"
+      ],
+      "url": "https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf#page=315",
+      "year": 2017,
+      "verified": false
+    },
+    {
+      "code": "EF08MA09",
+      "source": "BNCC",
+      "subject": "matematica",
+      "grade": 8,
+      "text": "Modele uma situação em que um múltiplo do quadrado de um número é conhecido. Resolva uma equação como 2x² = 18 no papel e com tecnologia, distinguindo as soluções algébricas das que fazem sentido no problema.",
+      "keywords": [
+        "equação",
+        "equacao",
+        "equações",
+        "equacoes",
+        "equation",
+        "equations",
+        "quadrática",
+        "quadratica",
+        "quadratic"
+      ],
+      "url": "https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf#page=315",
       "year": 2017,
       "verified": false
     }

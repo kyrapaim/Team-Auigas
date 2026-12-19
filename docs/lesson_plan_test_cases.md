@@ -38,18 +38,18 @@ Fail the case if its core method, skill, audience, safety or practice requiremen
 
 ## Offline check
 
-Run from repository root with server dependencies in Python. This checks only the four-row pilot. Adapt the expected inventory at expansion.
+Run from repository root with server dependencies in Python. This checks the 20-row inventory, the ten original requests and multilingual topic retrieval.
 
 ```python
 import json, sys, pathlib
 sys.path.insert(0, "server")
 import lesson_plan as lp
 data = lp.load_curriculum()
-assert len(data) == len({r["code"] for r in data}) == 4
+assert len(data) == len({r["code"] for r in data}) == 20
 codes = dict(zip(range(6,10), ["EF06MA13","EF07MA02","EF08MA04","EF09MA05"]))
 for r in data:
     assert set(r)==set("code source subject grade text keywords url year verified".split())
-    assert r["code"]==codes[r["grade"]] and r["year"]==2017 and r["verified"] is False
+    assert int(r["code"][2:4])==r["grade"] and r["year"]==2017 and r["verified"] is False
     assert r["source"]=="BNCC" and r["subject"]=="matematica"
     assert r["url"].startswith("https://basenacionalcomum.mec.gov.br/") and r["text"].strip()
     assert isinstance(r["keywords"],list) and all(k.strip() for k in r["keywords"])
@@ -62,4 +62,14 @@ for i, body in enumerate(cases,1):
     assert skills[0]["code"]==codes[req.grade]
     assert skills[0]["text"] in lp.build_user_content(req,skills)[0]["text"] or skills[0]["code"] in lp.build_user_content(req,skills)[0]["text"]
     print(i, [s["code"] for s in skills])
+for topics, grades, expected in [
+    (["Frações","fracoes","Fractions"], [6,7,8,9], ["EF06MA07","EF07MA08","EF07MA08","EF07MA08"]),
+    (["Equações","equacoes","Equations"], [7,8], ["EF07MA18","EF08MA07"]),
+    (["Área e perímetro","area e perimetro","Area and perimeter"], [6,7], ["EF06MA24","EF07MA31"]),
+    (["Números decimais","numeros decimais","Decimals"], [6], ["EF06MA08"])
+]:
+    for topic in topics:
+        for grade, code in zip(grades, expected):
+            req=lp.Request.parse(dict(topic=topic,grade=grade,minutes=15,audience="student"))
+            assert lp.retrieve(req,data)[0]["code"] == code
 ```

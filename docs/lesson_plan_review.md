@@ -12,6 +12,8 @@ Three generated responses were scored in the [AI-assisted quality review](pilot_
 
 Use the saved originals for independent human scoring. Capture each sanitized response, date, model, cache status, case ID, expected and returned codes, verification flag and curriculum source. Record refusals or errors as missing plans. No paid retries without approval.
 
+See the [scored rerun](pilot_rerun_2026-12-19.md) separately from the original failures. T10 still needs the two-offer test. No AI scores count as owner or teacher review.
+
 ## Copy for each response and each reviewer
 
 - Review ID, date, artifact path, reviewer role (AI, owner or teacher), teacher participation
