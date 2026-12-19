@@ -84,6 +84,8 @@ flutter:
   assets:
     - assets/ssp_perus.json
     - assets/figma/
+    - assets/avatars/
+    - assets/backgrounds/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

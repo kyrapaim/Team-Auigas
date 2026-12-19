@@ -173,100 +173,107 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Segurança em Perus')),
-      body: Column(
-        children: [
-          Container(
-            width: double.infinity,
-            color: scheme.errorContainer,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: Text(
-              SafetyAssistant.emergencyLine,
-              style: TextStyle(color: scheme.onErrorContainer),
+    return FavelaBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(title: const Text('Segurança em Perus')),
+        body: Column(
+          children: [
+            Container(
+              width: double.infinity,
+              color: scheme.errorContainer,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Text(
+                SafetyAssistant.emergencyLine,
+                style: TextStyle(color: scheme.onErrorContainer),
+              ),
             ),
-          ),
-          Expanded(
-            child: ListView.builder(
-              controller: _scroll,
-              padding: const EdgeInsets.all(12),
-              itemCount: _messages.length,
-              itemBuilder: (context, i) {
-                final m = _messages[i];
-                return Align(
-                  alignment:
-                      m.fromUser ? Alignment.centerRight : Alignment.centerLeft,
-                  child: Container(
-                    constraints: const BoxConstraints(maxWidth: 520),
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: m.fromUser
-                          ? scheme.primaryContainer
-                          : scheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SelectableText(m.text),
-                        if (!m.fromUser && widget.voice != null)
-                          TextButton.icon(
-                            onPressed: () => widget.voice!.speak(m.text),
-                            icon: const Icon(Icons.volume_up),
-                            label: const Text('Ouvir'),
-                          ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Wrap(
-              spacing: 8,
-              children: [
-                for (final s in _suggestions)
-                  ActionChip(label: Text(s), onPressed: () => _send(s)),
-              ],
-            ),
-          ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _controller,
-                      onSubmitted: _send,
-                      decoration: const InputDecoration(
-                        hintText: 'Escreva sua pergunta',
-                        border: OutlineInputBorder(),
+            Expanded(
+              child: ListView.builder(
+                controller: _scroll,
+                padding: const EdgeInsets.all(12),
+                itemCount: _messages.length,
+                itemBuilder: (context, i) {
+                  final m = _messages[i];
+                  return Align(
+                    alignment:
+                        m.fromUser ? Alignment.centerRight : Alignment.centerLeft,
+                    child: Container(
+                      constraints: const BoxConstraints(maxWidth: 520),
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: m.fromUser
+                            ? scheme.primaryContainer
+                            : scheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SelectableText(m.text),
+                          if (!m.fromUser && widget.voice != null)
+                            TextButton.icon(
+                              onPressed: () => widget.voice!.speak(m.text),
+                              icon: const Icon(Icons.volume_up),
+                              label: const Text('Ouvir'),
+                            ),
+                        ],
                       ),
                     ),
-                  ),
-                  if (widget.voice != null) ...[
-                    const SizedBox(width: 8),
-                    IconButton.outlined(
-                      tooltip: _listening ? 'Parar' : 'Falar',
-                      icon: Icon(_listening ? Icons.stop : Icons.mic),
-                      onPressed: _toggleMic,
-                    ),
-                  ],
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    tooltip: 'Enviar',
-                    icon: const Icon(Icons.send),
-                    onPressed: () => _send(_controller.text),
-                  ),
+                  );
+                },
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  for (final s in _suggestions)
+                    ActionChip(
+                        backgroundColor: scheme.surface,
+                        label: Text(s),
+                        onPressed: () => _send(s)),
                 ],
               ),
             ),
-          ),
-        ],
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _controller,
+                        onSubmitted: _send,
+                        decoration: const InputDecoration(
+                          hintText: 'Escreva sua pergunta',
+                          border: OutlineInputBorder(),
+                          filled: true,
+                        ),
+                      ),
+                    ),
+                    if (widget.voice != null) ...[
+                      const SizedBox(width: 8),
+                      IconButton.filledTonal(
+                        tooltip: _listening ? 'Parar' : 'Falar',
+                        icon: Icon(_listening ? Icons.stop : Icons.mic),
+                        onPressed: _toggleMic,
+                      ),
+                    ],
+                    const SizedBox(width: 8),
+                    IconButton.filled(
+                      tooltip: 'Enviar',
+                      icon: const Icon(Icons.send),
+                      onPressed: () => _send(_controller.text),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

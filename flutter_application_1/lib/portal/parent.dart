@@ -75,6 +75,7 @@ class ParentOverview extends StatelessWidget {
           subtitle: context.tr('Acompanhe o estudo e aproveite o tempo que vocês têm.',
               'See what your child is learning, then make time to learn together.'),
           eagle: Ic.eagleParent,
+          avatar: myAvatar(91),
           eagleSize: 91,
         ),
         if (kids.length > 1)

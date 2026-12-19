@@ -263,6 +263,37 @@ abstract final class Ic {
 
 // ---------------------------------------------------------------- layout
 
+/// The favela photo from the presentation, behind every screen. Text must sit
+/// on a [sheetColor] panel or a card, never straight on the photo.
+class FavelaBackground extends StatelessWidget {
+  const FavelaBackground({super.key, required this.child, this.dark = false});
+  final Widget child;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: dark ? Palette.darkPalette.bg : Palette.light.bg,
+      image: DecorationImage(
+        image: const AssetImage('assets/backgrounds/favela.jpg'),
+        fit: BoxFit.cover,
+        colorFilter: dark
+            ? const ColorFilter.mode(Color(0x99101915), BlendMode.srcOver)
+            : null,
+      ),
+    ),
+    child: child,
+  );
+}
+
+/// See-through enough to show the photo, solid enough to read small text.
+Color sheetColor(Palette p) => p.bg.withValues(alpha: .78);
+
+BoxDecoration _sheet(Palette p) => BoxDecoration(
+  color: sheetColor(p),
+  borderRadius: BorderRadius.circular(18),
+);
+
 /// Toolbar, scrolling content and pinned bottom actions, as in every frame.
 class PortalPage extends StatelessWidget {
   const PortalPage({
@@ -287,53 +318,60 @@ class PortalPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    return Scaffold(
-      backgroundColor: p.bg,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _Toolbar(home: home, darkBack: darkBack),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var i = 0; i < children.length; i++) ...[
-                      if (i > 0) SizedBox(height: gap),
-                      children[i],
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-      // In the bottom bar, so messages (snack bars) show above the buttons.
-      bottomNavigationBar: actions.isEmpty
-          ? null
-          : Padding(
-              // Lifts the buttons above the phone keyboard while typing.
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.viewInsetsOf(context).bottom,
-              ),
-              child: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var i = 0; i < actions.length; i++) ...[
-                        if (i > 0) const SizedBox(height: 7),
-                        actions[i],
+    return FavelaBackground(
+      dark: p.dark,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Column(
+            children: [
+              _Toolbar(home: home, darkBack: darkBack),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 2),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                    decoration: _sheet(p),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var i = 0; i < children.length; i++) ...[
+                          if (i > 0) SizedBox(height: gap),
+                          children[i],
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
+          ),
+        ),
+        // In the bottom bar, so messages (snack bars) show above the buttons.
+        bottomNavigationBar: actions.isEmpty
+            ? null
+            : Padding(
+                // Lifts the buttons above the phone keyboard while typing.
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.viewInsetsOf(context).bottom,
+                ),
+                child: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var i = 0; i < actions.length; i++) ...[
+                          if (i > 0) const SizedBox(height: 7),
+                          actions[i],
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+      ),
     );
   }
 }
@@ -359,8 +397,10 @@ class _Toolbar extends StatelessWidget {
         ),
       );
     }
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+    return Container(
+      margin: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: _sheet(p),
       child: Row(
         children: [
           mark,
@@ -493,6 +533,7 @@ class PageIntro extends StatelessWidget {
     required this.subtitle,
     this.eagle,
     this.eagleSize = 0,
+    this.avatar,
     this.titleSize = 27,
     this.heroPadding = 13,
     this.heroRadius = 19,
@@ -501,6 +542,9 @@ class PageIntro extends StatelessWidget {
 
   final String eyebrow, title, subtitle;
   final String? eagle;
+
+  /// Shown in place of the eagle once the user picked an avatar.
+  final Widget? avatar;
   final double eagleSize, titleSize, heroPadding, heroRadius, heroGap;
 
   @override
@@ -532,7 +576,7 @@ class PageIntro extends StatelessWidget {
         children: [
           Expanded(child: copy),
           SizedBox(width: heroGap),
-          Fig(eagle!, eagleSize, recolor: false),
+          avatar ?? Fig(eagle!, eagleSize, recolor: false),
         ],
       ),
     );
