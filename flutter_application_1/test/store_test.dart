@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:math';
 
 import 'package:flutter_application_1/practice.dart';
+import 'package:flutter_application_1/portal/account.dart';
 import 'package:flutter_application_1/portal/checkins.dart';
 import 'package:flutter_application_1/portal/lessons.dart';
 import 'package:flutter_application_1/portal/plan.dart';
@@ -100,5 +101,36 @@ void main() {
     expect(back.flags.single.reason, 'Está confusa');
     expect(back.weakest(), Skill.increase);
     Progress.onChanged = null;
+  });
+
+  test('stays signed in after a restart, on the same child, until "Sign out"', () async {
+    SharedPreferences.setMockInitialValues({});
+    await loadPortalState();
+    final a = Account.create(username: 'mae', password: 'segredo1', role: Role.parent);
+    a.kids.addAll([Kid('Lia', 7), Kid('Davi', 9)]);
+    account.value = a;
+    signedIn.value = true;
+    activeKid.value = 1;
+
+    Future<void> restart() async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload(); // earlier tests' listeners may have written through another instance
+      final onDevice = {for (final k in prefs.getKeys()) k: prefs.get(k)!};
+      account.value = null;
+      signedIn.value = false;
+      activeKid.value = 0;
+      SharedPreferences.setMockInitialValues(onDevice);
+      await loadPortalState();
+    }
+
+    await restart();
+    expect(account.value!.username, 'mae');
+    expect(signedIn.value, isTrue);
+    expect(activeKid.value, 1);
+
+    signOut();
+    await restart();
+    expect(account.value, isNotNull); // the account stays on the phone
+    expect(signedIn.value, isFalse); // but the password is asked again
   });
 }

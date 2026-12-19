@@ -25,6 +25,8 @@ const _kDark = 'portal.dark.v1';
 const _kComic = 'portal.comic.v1';
 const _kPractice = 'practice.progress.v1';
 const _kAccount = 'portal.account.v1';
+const _kSignedIn = 'portal.signedIn.v1';
+const _kActiveKid = 'portal.activeKid.v1';
 
 /// Every question that can be saved, with a stable id.
 Map<String, McQuestion> _catalog() => {
@@ -117,6 +119,10 @@ Future<void> loadPortalState() async {
   lastCheckin.value = read(_kCheckin,
       (j) => [for (final r in j as List) checkinFromJson(r as Map<String, dynamic>)]);
   account.value = read(_kAccount, (j) => Account.fromJson(j as Map<String, dynamic>));
+  // Stay signed in across restarts until the person taps "Sign out".
+  signedIn.value = account.value != null && (prefs.getBool(_kSignedIn) ?? false);
+  final kids = account.value?.kids.length ?? 0;
+  activeKid.value = kids == 0 ? 0 : (prefs.getInt(_kActiveKid) ?? 0).clamp(0, kids - 1);
   myPlan.value = read(_kPlan, (j) => planFromJson(j as Map<String, dynamic>));
   final saved = read(_kSaved, (j) {
     final all = _catalog();
@@ -151,6 +157,8 @@ Future<void> loadPortalState() async {
         for (final q in savedQuestions.value)
           if (questionId(q) != null) questionId(q)
       ]));
+  signedIn.addListener(() => prefs.setBool(_kSignedIn, signedIn.value));
+  activeKid.addListener(() => prefs.setInt(_kActiveKid, activeKid.value));
   portalEnglish.addListener(() => prefs.setBool(_kEnglish, portalEnglish.value));
   portalDark.addListener(() => prefs.setBool(_kDark, portalDark.value));
   portalComic.addListener(() => prefs.setString(_kComic, portalComic.value.name));
@@ -324,7 +332,7 @@ Future<void> deleteMyData(Progress progress) async {
 /// Deletes everything the portal and the practice saved on this device.
 Future<void> clearPortalState() async {
   final prefs = await SharedPreferences.getInstance();
-  for (final k in [_kPlan, _kCheckin, _kSaved, _kEnglish, _kDark, _kComic, _kPractice, _kAccount]) {
+  for (final k in [_kPlan, _kCheckin, _kSaved, _kEnglish, _kDark, _kComic, _kPractice, _kAccount, _kSignedIn, _kActiveKid]) {
     await prefs.remove(k);
   }
 }

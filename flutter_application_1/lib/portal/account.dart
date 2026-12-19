@@ -206,7 +206,7 @@ class AccountNotifier extends ValueNotifier<Account?> {
 
 final AccountNotifier account = AccountNotifier();
 
-/// True once the password was entered in this run of the app.
+/// True once the password was entered; saved, so it lasts until "Sign out".
 final ValueNotifier<bool> signedIn = ValueNotifier<bool>(false);
 
 /// True from the moment the account is created until the sign-up's last step is
