@@ -36,6 +36,8 @@ Only the server talks to Supabase. The app never does, and no student data is st
 4. Load the curriculum: `server/.venv/bin/python server/seed_curriculum.py`
 5. Start the server. `GET /health` shows `"curriculum": "supabase"` when it's connected.
 
+Grades: 6 to 9 are 6º–9º ano; 10, 11 and 12 are the 1ª, 2ª and 3ª série do Ensino Médio (the ENEM year). BNCC skills for Ensino Médio (codes like `EM13MAT101`) cover all three years, so store them with `grade` 11: the ±1 band then reaches students in the 1ª, 2ª and 3ª série.
+
 Kyra's edits in **Table Editor → curriculum_items** reach the server within 5 minutes. Set `verified` to true only after checking the official source and its license. If the table is ever empty, the server uses the JSON file instead.
 
 Plans already in the cache are not regenerated when the curriculum changes. To refresh them, delete rows in `plan_cache`.
@@ -54,6 +56,19 @@ flutter run --dart-define=LESSON_SERVER=http://192.168.0.10:8787
 ```
 
 With no `LESSON_SERVER`, the AI button is hidden and the app works as before.
+
+### On the Android emulator
+
+The emulator reaches the laptop at `10.0.2.2`, not `localhost`.
+
+```bash
+flutter emulators --launch Medium_Phone_API_37.0
+server/.venv/bin/python server/app.py --port 8787
+cd flutter_application_1
+../flutter/bin/flutter run -d emulator-5554 --dart-define=LESSON_SERVER=http://10.0.2.2:8787
+```
+
+Debug builds allow plain `http://` (set in `android/app/src/debug/AndroidManifest.xml`). Release builds keep Android's default and block it. A release build or a real phone at the showcase needs the server on `https://`, or a debug build.
 
 ## Test (free, uses a fake client)
 

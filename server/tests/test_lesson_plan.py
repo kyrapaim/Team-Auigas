@@ -162,7 +162,7 @@ def test_refusal_and_cutoff():
 
 
 @pytest.mark.parametrize("body", [
-    {**BODY, "grade": "x"}, {**BODY, "minutes": 2}, {**BODY, "subject": "math; drop"}, {**BODY, "audience": "teacher"}, {**BODY, "topic": ""},
+    {**BODY, "grade": "x"}, {**BODY, "grade": 5}, {**BODY, "minutes": 2}, {**BODY, "subject": "math; drop"}, {**BODY, "audience": "teacher"}, {**BODY, "topic": ""},
 ])
 def test_bad_requests(body):
     with pytest.raises(lp.PlanError) as e:

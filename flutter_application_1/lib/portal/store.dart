@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../practice.dart';
+import 'account.dart';
 import 'checkins.dart';
 import 'lessons.dart';
 import 'plan.dart';
@@ -21,6 +22,7 @@ const _kSaved = 'portal.saved.v1';
 const _kEnglish = 'portal.english.v1';
 const _kDark = 'portal.dark.v1';
 const _kPractice = 'practice.progress.v1';
+const _kAccount = 'portal.account.v1';
 
 /// Every question that can be saved, with a stable id.
 Map<String, McQuestion> _catalog() => {
@@ -106,6 +108,7 @@ Future<void> loadPortalState() async {
   portalDark.value = prefs.getBool(_kDark) ?? portalDark.value;
   lastCheckin.value = read(_kCheckin,
       (j) => [for (final r in j as List) checkinFromJson(r as Map<String, dynamic>)]);
+  account.value = read(_kAccount, (j) => Account.fromJson(j as Map<String, dynamic>));
   myPlan.value = read(_kPlan, (j) => planFromJson(j as Map<String, dynamic>));
   final saved = read(_kSaved, (j) {
     final all = _catalog();
@@ -135,6 +138,7 @@ Future<void> loadPortalState() async {
     final c = lastCheckin.value;
     save(_kCheckin, c == null ? null : [for (final r in c) checkinToJson(r)]);
   });
+  account.addListener(() => save(_kAccount, account.value?.toJson()));
   savedQuestions.addListener(() => save(_kSaved, [
         for (final q in savedQuestions.value)
           if (questionId(q) != null) questionId(q)
@@ -174,6 +178,9 @@ Future<void> deleteMyData(Progress progress) async {
   progress.flags.clear();
   myPlan.value = null;
   lastCheckin.value = null;
+  account.value = null;
+  signedIn.value = false;
+  activeKid.value = 0;
   savedQuestions.value = [discountQuestion(0), mainIdeaQuestion];
   portalEnglish.value = false;
   portalDark.value = false;
@@ -183,7 +190,7 @@ Future<void> deleteMyData(Progress progress) async {
 /// Deletes everything the portal and the practice saved on this device.
 Future<void> clearPortalState() async {
   final prefs = await SharedPreferences.getInstance();
-  for (final k in [_kPlan, _kCheckin, _kSaved, _kEnglish, _kDark, _kPractice]) {
+  for (final k in [_kPlan, _kCheckin, _kSaved, _kEnglish, _kDark, _kPractice, _kAccount]) {
     await prefs.remove(k);
   }
 }
@@ -195,8 +202,8 @@ Future<void> confirmDeleteMyData(BuildContext context, Progress progress) async 
     builder: (dialogContext) => AlertDialog(
       title: Text(context.tr('Apagar seus dados?', 'Delete your data?')),
       content: Text(context.tr(
-          'Isto apaga deste aparelho: suas rodadas de prática e estrelas, as questões marcadas, seu plano de estudo, o diagnóstico, as questões salvas e as escolhas de idioma e tema. Não dá para desfazer.',
-          'This deletes from this phone: your practice rounds and stars, flagged questions, your study plan, the check-in, saved questions and the language and theme choices. It cannot be undone.')),
+          'Isto apaga deste aparelho: sua conta, suas rodadas de prática e estrelas, as questões marcadas, seu plano de estudo, o diagnóstico, as questões salvas e as escolhas de idioma e tema. Não dá para desfazer.',
+          'This deletes from this phone: your account, your practice rounds and stars, flagged questions, your study plan, the check-in, saved questions and the language and theme choices. It cannot be undone.')),
       actions: [
         TextButton(
           key: const Key('delete-cancel'),

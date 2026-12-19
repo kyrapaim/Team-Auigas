@@ -22,7 +22,7 @@ void main() {
     myPlan.value = buildPlan(
         topic: PlanTopic.water, goal: PlanGoal.own, minutesPerDay: 15, daysPerWeek: 3);
 
-    final app = SafetyApp(
+    final app = SafetyApp(requireAccount: false, 
       assistant: SafetyAssistant(
           SafetyData.fromJsonString(File('assets/ssp_perus.json').readAsStringSync())),
       progress: progress,

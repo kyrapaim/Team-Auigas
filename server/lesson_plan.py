@@ -22,6 +22,8 @@ import anthropic
 
 DATA_FILE = Path(__file__).parent / "data" / "curriculum.json"
 
+MIN_GRADE = 6  # Augustos starts at 6º ano
+
 MODEL = os.environ.get("LESSON_MODEL", "claude-opus-5-5")
 EFFORT = os.environ.get("LESSON_EFFORT", "medium")
 
@@ -80,8 +82,8 @@ class Request:
             grade, minutes = int(body.get("grade")), int(body.get("minutes"))
         except (TypeError, ValueError):
             raise bad("grade and minutes must be numbers")
-        if not 1 <= grade <= 12:
-            raise bad("grade must be 1 to 12")
+        if not MIN_GRADE <= grade <= 12:
+            raise bad(f"grade must be {MIN_GRADE} to 12")
         if not 3 <= minutes <= 60:
             raise bad("minutes must be 3 to 60")
         audience = body.get("audience", "parent")

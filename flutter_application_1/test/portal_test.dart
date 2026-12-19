@@ -100,16 +100,21 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    expect(find.text('Base: BNCC EF06MA13'), findsOneWidget); // 7º ano by default
     await answer(1); // 10% of 40: right
-    await answer(1); // 1/2 of 30: right
-    await answer(1); // 25% of 80: wrong
     await answer(2); // largest fraction: right
-    await tester.tap(find.byKey(const Key('checkin-skip'))); // offers: skipped
+    await answer(0); // 20% off 50: wrong
+    await answer(1); // x + 7 = 15: right
+    await answer(2); // perimeter: right
+    await tester.tap(find.byKey(const Key('checkin-skip'))); // mean: skipped
     await tester.pumpAndSettle();
 
-    expect(find.text('3 de 4'), findsOneWidget);
+    expect(find.text('4 de 5'), findsOneWidget);
     expect(find.text('Questão pulada'), findsOneWidget);
+    expect(find.text('Onde você está forte'), findsOneWidget);
+    expect(find.text('Onde precisa de ajuda'), findsOneWidget);
     expect(find.text('Questão pulada · ainda sem indicação.'), findsOneWidget);
+    expect(find.text('Descontos e preços · 15 min'), findsOneWidget); // percentages need help
   });
 
   testWidgets('practice: checking the right answer says so', (tester) async {

@@ -7,6 +7,8 @@ import '../assistant.dart';
 import '../main.dart' show ChatScreen;
 import '../practice.dart' show skillNamesPt, skillNamesEn;
 import '../practice_screen.dart';
+import 'account.dart';
+import 'ai_plan.dart' show gradeLabel;
 import 'checkins.dart';
 import 'lessons.dart';
 import 'parent.dart';
@@ -30,18 +32,22 @@ class StudentHome extends StatelessWidget {
     return PortalPage(
       home: true,
       actions: [
-        PButton(context.tr('Sou responsável', 'I’m a parent or caregiver'),
-            key: const Key('student-parent'),
-            icon: Ic.users,
-            primary: false,
-            onTap: () => pushPortal(context, const ParentOverview())),
+        if (account.value?.role != Role.student)
+          PButton(context.tr('Sou responsável', 'I’m a parent or caregiver'),
+              key: const Key('student-parent'),
+              icon: Ic.users,
+              primary: false,
+              onTap: () => pushPortal(context, const ParentOverview())),
       ],
       children: [
         PageIntro(
           eyebrow: context.tr('PORTAL DO ESTUDANTE', 'STUDENT PORTAL'),
           title: context.tr('Seu próximo passo', 'Your next step'),
-          subtitle: context.tr('Pratique no seu ritmo com o $brandName.',
-              'Practice at your own pace with $brandName.'),
+          subtitle: account.value?.role == Role.student
+              ? context.tr('Oi, ${account.value!.username}! ${gradeLabel(account.value!.grade, false)} · pratique no seu ritmo.',
+                  'Hi, ${account.value!.username}! ${gradeLabel(account.value!.grade, true)} · practice at your own pace.')
+              : context.tr('Pratique no seu ritmo com o $brandName.',
+                  'Practice at your own pace with $brandName.'),
           eagle: Ic.eagleHome,
           eagleSize: 102,
           heroPadding: 14,
@@ -177,6 +183,7 @@ class StudentHome extends StatelessWidget {
               ),
             ),
           ),
+          if (account.value?.role == Role.student) const SignOutLink(),
         ]),
       ],
     );

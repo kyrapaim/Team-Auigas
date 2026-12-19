@@ -1,18 +1,34 @@
 // Parent portal: overview, progress by topic, plan a lesson and the
 // 15-minute lesson. Figma section "Parent portal" (node 35:1207).
-// Lia and her numbers are sample data, as the design labels them.
+// Lia and her numbers are sample data, as the design labels them. With a
+// parent account, the child's nickname, grade and diagnostic are real.
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'account.dart';
 import 'ai_plan.dart';
+import 'checkins.dart';
+import 'student.dart';
 import 'ui.dart';
+
+/// The active child's nickname, or the sample child's.
+String kidName() => currentKid()?.name ?? 'Lia';
 
 class ParentOverview extends StatelessWidget {
   const ParentOverview({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: Listenable.merge([account, activeKid]),
+      builder: (context, _) => _overview(context));
+
+  Widget _overview(BuildContext context) {
     final p = context.pal;
+    final a = account.value;
+    final kids = a?.role == Role.parent ? a!.kids : const <Kid>[];
+    final kid = currentKid();
+    final name = kidName();
+    final isRoot = !Navigator.of(context).canPop();
     Widget topic(String icon, String title, String sub, Widget pill) => Container(
           padding: const EdgeInsets.all(9),
           decoration: cardBox(p, 12),
@@ -48,7 +64,9 @@ class ParentOverview extends StatelessWidget {
         PButton(context.tr('Portal do estudante', 'Student portal'),
             icon: Ic.bookMint,
             primary: false,
-            onTap: () => Navigator.of(context).maybePop()),
+            onTap: () => isRoot
+                ? pushPortal(context, const StudentHome())
+                : Navigator.of(context).maybePop()),
       ],
       children: [
         PageIntro(
@@ -59,11 +77,23 @@ class ParentOverview extends StatelessWidget {
           eagle: Ic.eagleParent,
           eagleSize: 91,
         ),
+        if (kids.length > 1)
+          ChipRow<int>(
+            key: const Key('parent-kids'),
+            gap: 6,
+            options: [for (var i = 0; i < kids.length; i++) i],
+            value: activeKid.value.clamp(0, kids.length - 1),
+            label: (i) => kids[i].name,
+            onChanged: (i) => activeKid.value = i,
+          ),
         FieldCard(
           label: context.tr('Perfil vinculado', 'Linked child profile'),
-          value: context.tr('Lia · 7º ano', 'Lia · 7th grade'),
+          value: kid == null
+              ? context.tr('Lia · 7º ano', 'Lia · 7th grade')
+              : '${kid.name} · ${gradeLabel(kid.grade, context.en)}',
           icon: Ic.rightParent,
         ),
+        if (kid != null) _KidDiagnostic(kid: kid, index: kids.indexOf(kid)),
         Gap(6, [
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Expanded(child: SectionTitle(context.tr('Últimos 7 dias', 'Last 7 days'))),
@@ -79,7 +109,7 @@ class ParentOverview extends StatelessWidget {
           ]),
         ]),
         Gap(6, [
-          SectionTitle(context.tr('O que Lia está aprendendo', 'What Lia is learning')),
+          SectionTitle(context.tr('O que $name está aprendendo', 'What $name is learning')),
           topic(Ic.trend, context.tr('Porcentagens', 'Percentages'),
               context.tr('Matemática · descontos', 'Math · discounts'),
               Pill(context.tr('Em prática', 'Practicing'), warn: true)),
@@ -97,6 +127,58 @@ class ParentOverview extends StatelessWidget {
                 'Only linked caregivers can view progress.'),
             icon: Ic.lock,
             small: true),
+        if (isRoot) const SignOutLink(),
+      ],
+    );
+  }
+}
+
+/// The child's last diagnostic: strong areas and areas needing help.
+class _KidDiagnostic extends StatelessWidget {
+  const _KidDiagnostic({required this.kid, required this.index});
+  final Kid kid;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final results = kid.results;
+    void take() => pushPortal(context, CheckinStart(kid: index));
+    if (results == null) {
+      return InfoCard(
+        key: const Key('parent-diagnostic'),
+        eyebrow: context.tr('DIAGNÓSTICO', 'CHECK-IN'),
+        radius: 13,
+        children: [
+          Text(context.tr('${kid.name} ainda não fez o diagnóstico.',
+                  '${kid.name} hasn’t taken the check-in yet.'),
+              style: ts(13, 17, b, p.text)),
+          PButton(context.tr('Fazer o diagnóstico com ${kid.name}', 'Take the check-in with ${kid.name}'),
+              key: const Key('parent-diagnostic-start'),
+              icon: Ic.arrow,
+              vertical: 9,
+              onTap: take),
+        ],
+      );
+    }
+    final split = strengths(results);
+    String list(List<TopicResult> rs) =>
+        rs.isEmpty ? '—' : rs.map((r) => topicName(context, r.topic)).join(' · ');
+    return InfoCard(
+      key: const Key('parent-diagnostic'),
+      eyebrow: context.tr('DIAGNÓSTICO DE ${kid.name.toUpperCase()}', '${kid.name.toUpperCase()}’S CHECK-IN'),
+      radius: 13,
+      children: [
+        Text(context.tr('Forte em', 'Strong in'), style: ts(11, 15, b, p.mintText)),
+        Text(list(split.strong), key: const Key('parent-strong'), style: ts(12, 16, b, p.text)),
+        Text(context.tr('Precisa de ajuda em', 'Needs help with'), style: ts(11, 15, b, p.warnText)),
+        Text(list(split.help), key: const Key('parent-help'), style: ts(12, 16, b, p.text)),
+        Tap(
+          label: context.tr('Refazer o diagnóstico', 'Retake the check-in'),
+          onTap: take,
+          child: Text(context.tr('Refazer o diagnóstico', 'Retake the check-in'),
+              style: ts(11, 15, b, p.accentText).copyWith(decoration: TextDecoration.underline)),
+        ),
       ],
     );
   }
@@ -177,7 +259,7 @@ class PlanLesson extends StatefulWidget {
 
 class _PlanLessonState extends State<PlanLesson> {
   int minutes = 15;
-  int grade = 7;
+  int grade = currentGrade();
   LessonTopic topic = lessonTopics.first;
   String? open; // 'grade' or 'topic' while its choices are shown
   final field = TextEditingController(text: '15');
@@ -283,8 +365,8 @@ class _PlanLessonState extends State<PlanLesson> {
           FieldCard(
             key: const Key('plan-grade'),
             label: context.tr('Perfil e faixa etária', 'Profile and age band'),
-            value: context.tr('Lia · ${ageBand(grade)} anos · ${gradeLabel(grade, false)}',
-                'Lia · Ages ${ageBand(grade)} · ${gradeLabel(grade, true)}'),
+            value: context.tr('${kidName()} · ${ageBand(grade)} anos · ${gradeLabel(grade, false)}',
+                '${kidName()} · Ages ${ageBand(grade)} · ${gradeLabel(grade, true)}'),
             icon: Ic.rightParent,
             onTap: () => _toggle('grade'),
           ),
@@ -293,14 +375,14 @@ class _PlanLessonState extends State<PlanLesson> {
               gap: 6,
               options: lessonGrades,
               value: grade,
-              label: (g) => context.tr('$gº', gradeLabel(g, true).split(' ').first),
+              label: (g) => gradeChip(g, context.en),
               onChanged: (g) => setState(() {
                 grade = g;
                 open = null;
               }),
             ),
-          Text(context.tr('Faixas: 4–6, 7–10, 11–13 ou 14–17 anos.',
-                  'Age bands: 4–6, 7–10, 11–13 or 14–17.'),
+          Text(context.tr('Do 6º ano à 3ª série do Ensino Médio (ano do ENEM).',
+                  'From 6th grade to the last year of high school (the ENEM year).'),
               style: ts(10, 13, md, p.muted)),
           FieldCard(
             key: const Key('plan-topic'),

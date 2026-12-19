@@ -2,6 +2,8 @@
 // "Student lessons & roadmaps" (node 35:2784).
 import 'package:material_ui/material_ui.dart';
 
+import 'account.dart';
+import 'ai_plan.dart';
 import 'checkins.dart';
 import 'questions.dart';
 import 'student.dart';
@@ -81,47 +83,208 @@ class RoadmapsScreen extends StatelessWidget {
   }
 }
 
+enum StopState { done, current, locked }
+
+class TrailStop {
+  const TrailStop(this.title, this.sub, this.state, {this.onTap});
+  final String title, sub;
+  final StopState state;
+  final VoidCallback? onTap;
+}
+
+/// Lessons drawn as a winding trail: stops zig-zag down the screen, joined
+/// by a road. The walked part is solid; the road ahead is dashed.
+class Trail extends StatelessWidget {
+  const Trail({super.key, required this.stops});
+  final List<TrailStop> stops;
+
+  static const rowH = 112.0, node = 56.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return LayoutBuilder(builder: (context, c) {
+      final w = c.maxWidth;
+      Offset at(int i) => Offset(i.isEven ? w * 0.22 : w * 0.78, rowH * i + rowH / 2);
+      final walked = stops.indexWhere((s) => s.state != StopState.done);
+      return SizedBox(
+        height: rowH * stops.length,
+        child: Stack(children: [
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _TrailPainter(
+                points: [for (var i = 0; i < stops.length; i++) at(i)],
+                walked: walked < 0 ? stops.length - 1 : walked,
+                road: p.mint,
+                done: p.accent,
+                ahead: p.muted.withValues(alpha: 0.45),
+              ),
+            ),
+          ),
+          for (var i = 0; i < stops.length; i++) ...[
+            Positioned(
+              left: at(i).dx - node / 2,
+              top: at(i).dy - node / 2,
+              child: _StopNode(i, stops[i]),
+            ),
+            Positioned(
+              left: i.isEven ? at(i).dx + node / 2 + 10 : 0,
+              right: i.isEven ? 0 : w - at(i).dx + node / 2 + 10,
+              top: at(i).dy - 30,
+              child: Tap(
+                label: stops[i].title,
+                onTap: stops[i].onTap,
+                child: Column(
+                  crossAxisAlignment: i.isEven ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+                  children: [
+                    if (stops[i].state == StopState.current)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 3),
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                            color: p.accent, borderRadius: BorderRadius.circular(99)),
+                        child: Text(context.tr('VOCÊ ESTÁ AQUI', 'YOU ARE HERE'),
+                            style: ts(8, 11, xb, p.onPrimary)),
+                      ),
+                    Text(stops[i].title,
+                        textAlign: i.isEven ? TextAlign.start : TextAlign.end,
+                        style: ts(13, 17, xb,
+                            stops[i].state == StopState.locked ? p.muted : p.text)),
+                    const SizedBox(height: 2),
+                    Text(stops[i].sub,
+                        textAlign: i.isEven ? TextAlign.start : TextAlign.end,
+                        style: ts(10, 13, md, p.muted)),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ]),
+      );
+    });
+  }
+}
+
+class _StopNode extends StatelessWidget {
+  const _StopNode(this.index, this.stop);
+  final int index;
+  final TrailStop stop;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final (Color fill, Color ink, Color edge) = switch (stop.state) {
+      StopState.done => (p.mint, p.mintText, p.mintText),
+      StopState.current => (p.accent, p.onPrimary, p.accentSoft),
+      StopState.locked => (p.card, p.muted, p.border),
+    };
+    return Tap(
+      key: Key('trail-stop-$index'),
+      label: stop.title,
+      onTap: stop.onTap,
+      child: Container(
+        width: Trail.node,
+        height: Trail.node,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: fill,
+          shape: BoxShape.circle,
+          border: Border.all(color: edge, width: stop.state == StopState.current ? 5 : 2),
+          boxShadow: stop.state == StopState.current
+              ? [BoxShadow(color: p.accent.withValues(alpha: 0.35), blurRadius: 14)]
+              : null,
+        ),
+        child: switch (stop.state) {
+          StopState.done => Icon(Icons.check_rounded, color: ink, size: 26),
+          StopState.locked => Icon(Icons.lock_outline_rounded, color: ink, size: 20),
+          StopState.current => Text('${index + 1}', style: ts(20, 24, xb, ink)),
+        },
+      ),
+    );
+  }
+}
+
+class _TrailPainter extends CustomPainter {
+  _TrailPainter({
+    required this.points,
+    required this.walked,
+    required this.road,
+    required this.done,
+    required this.ahead,
+  });
+  final List<Offset> points;
+  final int walked; // index of the first stop not done
+  final Color road, done, ahead;
+
+  Path _segment(Offset a, Offset b) {
+    final bend = (b.dy - a.dy) * 0.6;
+    return Path()
+      ..moveTo(a.dx, a.dy)
+      ..cubicTo(a.dx, a.dy + bend, b.dx, b.dy - bend, b.dx, b.dy);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final base = Paint()
+      ..color = road
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 22
+      ..strokeCap = StrokeCap.round;
+    final walkedPaint = Paint()
+      ..color = done
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 6
+      ..strokeCap = StrokeCap.round;
+    final dash = Paint()
+      ..color = ahead
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i + 1 < points.length; i++) {
+      final seg = _segment(points[i], points[i + 1]);
+      canvas.drawPath(seg, base);
+      if (i < walked) {
+        canvas.drawPath(seg, walkedPaint);
+      } else {
+        for (final m in seg.computeMetrics()) {
+          for (double d = 0; d < m.length; d += 16) {
+            canvas.drawPath(m.extractPath(d, d + 8), dash);
+          }
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TrailPainter old) =>
+      old.points != points || old.walked != walked || old.done != done || old.road != road;
+}
+
 class MathRoadmap extends StatelessWidget {
   const MathRoadmap({super.key});
 
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    Widget step(Widget badge, Color badgeBg, String title, String sub,
-            {bool current = false, VoidCallback? onTap}) =>
-        Tap(
-          label: title,
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
-            decoration: cardBox(p, 13, selected: current),
-            child: Row(children: [
-              Container(
-                width: 28,
-                height: 28,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                    color: badgeBg, borderRadius: BorderRadius.circular(9)),
-                child: badge,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: ts(12, 16, b, p.text)),
-                  const SizedBox(height: 2),
-                  Text(sub, style: ts(10, 13, md, p.muted)),
-                ]),
-              ),
-              if (current) ...[const SizedBox(width: 8), const Fig(Ic.arrowPurple, 15)],
-            ]),
-          ),
-        );
-    Text n(String s, Color c) => Text(s, style: ts(12, 16, xb, c));
+    final grade = currentGrade();
+    final stops = [
+      TrailStop(context.tr('O que significa 10%?', 'What does 10% mean?'),
+          context.tr('Concluída · 8 min', 'Complete · 8 min'), StopState.done),
+      TrailStop(context.tr('Descontos e preços', 'Discounts and prices'),
+          context.tr('Próxima aula · 15 min', 'Next lesson · 15 min'), StopState.current,
+          onTap: () => pushPortal(context, const DiscountLesson())),
+      TrailStop(context.tr('Compare duas ofertas', 'Compare two offers'),
+          context.tr('Aula 3 · 12 min', 'Lesson 3 · 12 min'), StopState.locked),
+      TrailStop(context.tr('Revisão: 5 questões', 'Review: 5 questions'),
+          context.tr('Aula 4 · 10 min', 'Lesson 4 · 10 min'), StopState.locked),
+      TrailStop(context.tr('Chegada!', 'Finish line!'),
+          context.tr('Trilha completa', 'Trail complete'), StopState.locked),
+    ];
     return PortalPage(
       darkBack: true,
       gap: 13,
       actions: [
-        PButton(context.tr('Abrir aula: descontos e preços', 'Open lesson: discounts and prices'),
+        PButton(context.tr('Continuar: descontos e preços', 'Continue: discounts and prices'),
             key: const Key('roadmap-open'),
             icon: Ic.arrow,
             vertical: 11,
@@ -134,7 +297,8 @@ class MathRoadmap extends StatelessWidget {
       ],
       children: [
         PageIntro(
-          eyebrow: context.tr('MATEMÁTICA · 7º ANO', 'MATH · 7TH GRADE'),
+          eyebrow: context.tr('TRILHA · MATEMÁTICA · ${gradeLabel(grade, false).toUpperCase()}',
+              'TRAIL · MATH · ${gradeLabel(grade, true).toUpperCase()}'),
           title: context.tr('Porcentagens no dia a dia', 'Percentages in everyday life'),
           subtitle: context.tr('Da ideia de “por cem” até comparar preços em situações reais.',
               'From “per hundred” to comparing prices in everyday situations.'),
@@ -147,28 +311,17 @@ class MathRoadmap extends StatelessWidget {
           child: Gap(7, [
             Row(children: [
               Expanded(
-                  child: Text(context.tr('Seu progresso', 'Your progress'),
+                  child: Text(context.tr('Seu caminho', 'Your path'),
                       style: ts(13, 17, b, p.text))),
-              Text(context.tr('1 de 4 concluída', '1 of 4 complete'),
+              Text(context.tr('1 de 4 aulas', '1 of 4 lessons'),
                   style: ts(11, 15, b, p.accentText)),
             ]),
             Segments(total: 4, done: 1, rest: p.card),
           ]),
         ),
-        SectionTitle(context.tr('Sua sequência', 'Your lesson sequence')),
-        Gap(6, [
-          step(const Fig(Ic.check, 15), p.mint, context.tr('O que significa 10%?', 'What does 10% mean?'),
-              context.tr('Concluída · 8 min', 'Complete · 8 min')),
-          step(n('2', p.onPrimary), p.accent, context.tr('Descontos e preços', 'Discounts and prices'),
-              context.tr('Próxima aula · 15 min', 'Next lesson · 15 min'),
-              current: true, onTap: () => pushPortal(context, const DiscountLesson())),
-          step(n('3', p.accentText), p.accentSoft, context.tr('Compare duas ofertas', 'Compare two offers'),
-              context.tr('Aula 3 · 12 min', 'Lesson 3 · 12 min')),
-          step(n('4', p.accentText), p.accentSoft, context.tr('Revisão: 5 questões', 'Review: 5 questions'),
-              context.tr('Aula 4 · 10 min', 'Lesson 4 · 10 min')),
-        ]),
+        Trail(key: const Key('math-trail'), stops: stops),
         InfoCard(
-          eyebrow: context.tr('CIÊNCIAS · OUTRA TRILHA', 'SCIENCE · ANOTHER ROADMAP'),
+          eyebrow: context.tr('CIÊNCIAS · OUTRA TRILHA', 'SCIENCE · ANOTHER TRAIL'),
           mint: true,
           radius: 13,
           children: [
