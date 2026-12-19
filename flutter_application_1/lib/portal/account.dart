@@ -15,6 +15,7 @@ import 'parent.dart';
 import 'signup.dart';
 import 'store.dart';
 import 'student.dart';
+import '../practice.dart';
 import 'ui.dart';
 
 enum Role { student, parent }
@@ -63,18 +64,41 @@ Widget? myAvatar(double size) {
 const maxKids = 5;
 
 /// A child a parent follows. Only a nickname and a grade, never a full name.
+/// On a shared phone each child also keeps their own practice and study plan
+/// (see followLearner in store.dart). All of it stays on this phone.
 class Kid {
-  Kid(this.name, this.grade, {this.results});
+  Kid(this.name, this.grade, {this.results, this.practice, this.plan, this.legacy = false});
   String name;
+
+  /// Saved by a version without per-child practice. The phone's practice
+  /// and plan from then are given to the active child once (store.dart).
+  bool legacy;
   int grade;
 
   /// The child's last diagnostic, or null if not taken yet.
   List<TopicResult>? results;
 
+  /// The child's ENEM practice (Progress.toJson), or null if none yet.
+  Map<String, dynamic>? practice;
+
+  /// The child's study plan (planToJson), or null if none yet.
+  Map<String, dynamic>? plan;
+
+  /// The child's practice rounds, rebuilt from [practice].
+  Progress get progress {
+    try {
+      return practice == null ? Progress() : Progress.fromJson(practice!);
+    } catch (_) {
+      return Progress();
+    }
+  }
+
   Map<String, Object?> toJson() => {
         'name': name,
         'grade': grade,
         'results': results == null ? null : [for (final r in results!) checkinToJson(r)],
+        'practice': practice,
+        'plan': plan,
       };
 
   static Kid fromJson(Map<String, dynamic> j) => Kid(
@@ -83,6 +107,9 @@ class Kid {
         results: j['results'] == null
             ? null
             : [for (final r in j['results'] as List) checkinFromJson(r as Map<String, dynamic>)],
+        practice: (j['practice'] as Map?)?.cast<String, dynamic>(),
+        plan: (j['plan'] as Map?)?.cast<String, dynamic>(),
+        legacy: !j.containsKey('practice'),
       );
 }
 
