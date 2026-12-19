@@ -44,6 +44,7 @@ dependencies:
   # device across restarts. Nothing is sent anywhere. Added 2026-12-18 on
   # the owner's request to keep study plans.
   shared_preferences: ^2.5.6
+  http: ^1.7.0
 
 dev_dependencies:
   flutter_test:

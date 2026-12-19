@@ -1,0 +1,284 @@
+// Lesson plan written by the AI server (server/app.py). If the server is not
+// set, slow or down, the parent gets the built-in offline lesson instead.
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
+
+import 'parent.dart';
+import 'ui.dart';
+
+/// Address of the lesson-plan server, set at build time:
+/// flutter run --dart-define=LESSON_SERVER=http://192.168.0.10:8787
+/// Empty means the AI button is hidden. Not const, so tests can set it.
+String lessonServer = const String.fromEnvironment('LESSON_SERVER');
+
+/// A lesson topic the parent can pick. [pt] is also what the server receives.
+class LessonTopic {
+  const LessonTopic(this.pt, this.en);
+  final String pt, en;
+  bool get isPercentages => pt.toLowerCase() == 'porcentagens';
+  @override
+  bool operator ==(Object other) => other is LessonTopic && other.pt == pt;
+  @override
+  int get hashCode => pt.hashCode;
+}
+
+/// Math topics offered as chips. Any other topic can be typed. A topic only
+/// gets a plan if the curriculum table has a skill for it in that grade band.
+const lessonTopics = [
+  LessonTopic('Porcentagens', 'Percentages'),
+  LessonTopic('Frações', 'Fractions'),
+  LessonTopic('Números decimais', 'Decimals'),
+  LessonTopic('Área e perímetro', 'Area and perimeter'),
+  LessonTopic('Equações', 'Equations'),
+  LessonTopic('Medidas', 'Measurement'),
+];
+
+const lessonGrades = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+String gradeLabel(int g, bool english) {
+  if (!english) return '$gº ano';
+  final suffix = switch (g) { 1 => 'st', 2 => 'nd', 3 => 'rd', _ => 'th' };
+  return '$g$suffix grade';
+}
+
+/// Usual age band for a school year in Brazil (1º ano starts at about 6).
+String ageBand(int grade) {
+  final age = grade + 5;
+  if (age <= 6) return '4–6';
+  if (age <= 10) return '7–10';
+  if (age <= 13) return '11–13';
+  return '14–17';
+}
+
+class AiStep {
+  const AiStep(this.title, this.minutes, this.body);
+  final String title, body;
+  final int minutes;
+}
+
+class AiSource {
+  const AiSource(this.code, this.source, this.year);
+  final String code, source;
+  final int year;
+}
+
+class AiPlan {
+  const AiPlan({
+    required this.title,
+    required this.objective,
+    required this.steps,
+    required this.homeActivity,
+    required this.questions,
+    required this.sources,
+    required this.sourcesVerified,
+    required this.label,
+  });
+  final String title, objective, homeActivity, label;
+  final List<AiStep> steps;
+  final List<(String, String)> questions;
+  final List<AiSource> sources;
+  final bool sourcesVerified;
+
+  factory AiPlan.fromJson(Map<String, dynamic> j) => AiPlan(
+        title: j['title'] as String,
+        objective: j['objective'] as String,
+        homeActivity: j['home_activity'] as String,
+        label: j['label'] as String,
+        sourcesVerified: j['sources_verified'] == true,
+        steps: [
+          for (final s in j['steps'] as List)
+            AiStep(s['title'] as String, (s['minutes'] as num).toInt(), s['body'] as String)
+        ],
+        questions: [
+          for (final q in j['check_questions'] as List)
+            (q['question'] as String, q['answer'] as String)
+        ],
+        sources: [
+          for (final s in j['sources'] as List)
+            AiSource(s['code'] as String, s['source'] as String, (s['year'] as num).toInt())
+        ],
+      );
+}
+
+/// Asks the server for a plan. Throws on any failure; the caller falls back.
+/// Sends no name or personal data: only subject, topic, grade, time and language.
+Future<AiPlan> fetchAiPlan({
+  required String topic,
+  required int grade,
+  String subject = 'matematica',
+  required int minutes,
+  required bool english,
+  String audience = 'parent',
+  http.Client? client,
+}) async {
+  final c = client ?? http.Client();
+  try {
+    final res = await c
+        .post(
+          Uri.parse('$lessonServer/lesson-plan'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'subject': subject,
+            'topic': topic,
+            'grade': grade,
+            'minutes': minutes,
+            'audience': audience,
+            'lang': english ? 'en' : 'pt',
+          }),
+        )
+        .timeout(const Duration(seconds: 90));
+    final body = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    if (res.statusCode != 200) {
+      throw AiPlanError(body['error'] as String? ?? 'http_${res.statusCode}',
+          body['message'] as String? ?? '');
+    }
+    return AiPlan.fromJson(body);
+  } finally {
+    if (client == null) c.close();
+  }
+}
+
+class AiPlanError implements Exception {
+  AiPlanError(this.code, this.message);
+  final String code, message;
+  @override
+  String toString() => 'AiPlanError($code): $message';
+}
+
+class AiLesson extends StatefulWidget {
+  const AiLesson({
+    super.key,
+    required this.minutes,
+    this.grade = 7,
+    this.topic = const LessonTopic('Porcentagens', 'Percentages'),
+    this.load,
+  });
+  final int minutes, grade;
+  final LessonTopic topic;
+
+  /// For tests: replaces the network call.
+  final Future<AiPlan> Function(bool english)? load;
+
+  @override
+  State<AiLesson> createState() => _AiLessonState();
+}
+
+class _AiLessonState extends State<AiLesson> {
+  Future<AiPlan>? plan;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    plan ??= (widget.load ??
+        (en) => fetchAiPlan(
+            topic: widget.topic.pt.toLowerCase(),
+            grade: widget.grade,
+            minutes: widget.minutes,
+            english: en))(context.en);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<AiPlan>(
+      future: plan,
+      builder: (context, snap) {
+        if (snap.hasData) return _planView(context, snap.data!);
+        if (snap.hasError) return _fallback(context, snap.error);
+        return _loading(context);
+      },
+    );
+  }
+
+  Widget _loading(BuildContext context) => PortalPage(
+        gap: 13,
+        children: [
+          PageIntro(
+            eyebrow: context.tr('AULA COM IA', 'AI LESSON'),
+            title: context.tr('Preparando a aula…', 'Preparing the lesson…'),
+            subtitle: context.tr('Isso pode levar até um minuto.', 'This can take up to a minute.'),
+          ),
+          const Center(child: CircularProgressIndicator(key: Key('ai-loading'))),
+        ],
+      );
+
+  Widget _fallback(BuildContext context, Object? error) {
+    final notCovered = error is AiPlanError && error.code == 'topic_not_covered';
+    final topic = context.tr(widget.topic.pt, widget.topic.en);
+    final grade = gradeLabel(widget.grade, context.en);
+    return PortalPage(
+      gap: 13,
+      actions: [
+        if (notCovered)
+          PButton(context.tr('Escolher outro tema', 'Pick another topic'),
+              key: const Key('ai-back'),
+              icon: Ic.arrow,
+              onTap: () => Navigator.of(context).maybePop()),
+        PButton(
+            widget.topic.isPercentages
+                ? context.tr('Ver a aula offline', 'See the offline lesson')
+                : context.tr('Ver a aula offline de porcentagens', 'See the offline percentages lesson'),
+            key: const Key('ai-offline'),
+            icon: notCovered ? Ic.clockMint : Ic.arrow,
+            primary: !notCovered,
+            onTap: () => Navigator.of(context).pushReplacement(MaterialPageRoute(
+                builder: (_) => PortalScope(child: HomeLesson(minutes: widget.minutes))))),
+      ],
+      children: [
+        PageIntro(
+          eyebrow: context.tr('AULA COM IA', 'AI LESSON'),
+          title: notCovered
+              ? context.tr('Ainda não temos esse tema.', 'We don’t have this topic yet.')
+              : context.tr('A IA não respondeu agora.', 'The AI didn’t answer right now.'),
+          subtitle: notCovered
+              ? context.tr('"$topic" ainda não está na nossa lista da BNCC para o $grade. Estamos adicionando mais temas.',
+                  '"$topic" isn’t in our BNCC list for $grade yet. We’re adding more topics.')
+              : context.tr('A aula pronta no aparelho funciona sem internet.',
+                  'The lesson saved on this phone works without internet.'),
+        ),
+      ],
+    );
+  }
+
+  Widget _planView(BuildContext context, AiPlan plan) {
+    final p = context.pal;
+    return PortalPage(
+      gap: 13,
+      actions: [
+        PButton(context.tr('Ajustar tempo ou tema', 'Change time or topic'),
+            icon: Ic.clockMint, primary: false, onTap: () => Navigator.of(context).maybePop()),
+      ],
+      children: [
+        PageIntro(
+          eyebrow: context.tr('AULA COM IA', 'AI LESSON'),
+          title: plan.title,
+          subtitle: plan.objective,
+        ),
+        Note(plan.label, key: const Key('ai-label'), icon: Ic.infoNote, warn: true, small: true),
+        Gap(7, [
+          for (final (i, s) in plan.steps.indexed)
+            LessonStep(n: i + 1, title: s.title, minutes: s.minutes, body: s.body),
+        ]),
+        Note(context.tr('Em casa: ${plan.homeActivity}', 'At home: ${plan.homeActivity}'),
+            icon: Ic.starSmall, small: true),
+        if (plan.questions.isNotEmpty)
+          Gap(5, [
+            SectionTitle(context.tr('Para conferir', 'Quick check')),
+            for (final (q, a) in plan.questions)
+              Text('• $q  →  $a', style: ts(11, 15, md, p.text)),
+          ]),
+        Text(
+          context.tr('Base: ', 'Based on: ') +
+              plan.sources.map((s) => '${s.source} ${s.code} (${s.year})').join(', ') +
+              (plan.sourcesVerified
+                  ? ''
+                  : context.tr(' · texto ainda em revisão', ' · wording still being checked')),
+          key: const Key('ai-sources'),
+          style: ts(10, 13, md, p.muted),
+        ),
+      ],
+    );
+  }
+}

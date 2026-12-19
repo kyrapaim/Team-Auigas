@@ -1,0 +1,27 @@
+{
+  "_about": "Curriculum skills the lesson-plan server may cite. Each item must come from an official document. 'verified' stays false until Kyra checks the wording and the license against the official source (see docs/lesson_plan_ai_plan.md).",
+  "items": [
+    {
+      "code": "EF06MA13",
+      "source": "BNCC",
+      "subject": "matematica",
+      "grade": 6,
+      "text": "Resolver e elaborar problemas que envolvam porcentagens, com base na ideia de proporcionalidade, sem fazer uso da \"regra de três\", utilizando estratégias pessoais, cálculo mental e calculadora, em contextos de educação financeira, entre outros.",
+      "keywords": ["porcentagem", "porcentagens", "percentual", "desconto", "percentage", "percentages", "discount"],
+      "url": "https://basenacionalcomum.mec.gov.br/",
+      "year": 2017,
+      "verified": false
+    },
+    {
+      "code": "EF07MA02",
+      "source": "BNCC",
+      "subject": "matematica",
+      "grade": 7,
+      "text": "Resolver e elaborar problemas que envolvam porcentagens, como os que lidam com acréscimos e decréscimos simples, utilizando estratégias pessoais, cálculo mental e calculadora, no contexto de educação financeira, entre outros.",
+      "keywords": ["porcentagem", "porcentagens", "percentual", "desconto", "acréscimo", "aumento", "percentage", "percentages", "discount", "increase"],
+      "url": "https://basenacionalcomum.mec.gov.br/",
+      "year": 2017,
+      "verified": false
+    }
+  ]
+}

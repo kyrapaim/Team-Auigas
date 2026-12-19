@@ -3,3 +3,9 @@
 
 # macOS folder files
 .DS_Store
+
+# Python server
+server/.venv/
+__pycache__/
+.pytest_cache/
+.env

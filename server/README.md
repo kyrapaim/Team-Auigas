@@ -1,0 +1,86 @@
+# Lesson-plan server
+
+A small Python server that asks the Claude API for a home lesson plan. Every plan is grounded in curriculum skills from `data/curriculum.json`. The app's "Gerar com IA (BNCC)" button calls it. If the server is missing or fails, the app shows the offline lesson.
+
+Plan and work split: [../docs/lesson_plan_ai_plan.md](../docs/lesson_plan_ai_plan.md)
+
+## Set up (once)
+
+```bash
+python3 -m venv server/.venv
+server/.venv/bin/pip install -r server/requirements.txt -r server/requirements-dev.txt
+```
+
+## Sign in to the Claude API
+
+On your own computer, sign in through the browser with Anthropic's CLI. You need a Claude Console account, which is separate from claude.ai. Usage is billed to that Console organization.
+
+```bash
+brew install anthropics/tap/ant
+ant auth login
+```
+
+Or set `ANTHROPIC_API_KEY` in your shell instead. Never put a key in the app, in this repo or in chat. A hosted server keeps its key in that platform's secret settings.
+
+Set a monthly spending limit in the Claude Console before the showcase.
+
+## Supabase (optional database)
+
+Supabase holds the curriculum table (Kyra edits it in the browser) and the cache of generated plans, so a plan is paid for only once, even after a restart. Without Supabase, or when it can't be reached, the server uses `data/curriculum.json` and a cache in memory. The demo keeps working.
+
+Only the server talks to Supabase. The app never does, and no student data is stored there.
+
+1. Create a free account at supabase.com and a new project. Pick the São Paulo region if it's offered.
+2. In the dashboard: **SQL Editor → New query**, paste [supabase/schema.sql](supabase/schema.sql), and click **Run**. This creates two tables with Row Level Security on and no policies, so the public key can read nothing.
+3. Copy `server/.env.example` to `server/.env` and fill in the project URL and the **secret** key (Project Settings → API keys). Never use the secret key in the app, and never commit `server/.env`.
+4. Load the curriculum: `server/.venv/bin/python server/seed_curriculum.py`
+5. Start the server. `GET /health` shows `"curriculum": "supabase"` when it's connected.
+
+Kyra's edits in **Table Editor → curriculum_items** reach the server within 5 minutes. Set `verified` to true only after checking the official source and its license. If the table is ever empty, the server uses the JSON file instead.
+
+Plans already in the cache are not regenerated when the curriculum changes. To refresh them, delete rows in `plan_cache`.
+
+## Run
+
+```bash
+server/.venv/bin/python server/app.py                 # this computer only
+server/.venv/bin/python server/app.py --host 0.0.0.0  # phones on the same wifi
+```
+
+Then build the app pointing at it (use your computer's wifi address):
+
+```bash
+flutter run --dart-define=LESSON_SERVER=http://192.168.0.10:8787
+```
+
+With no `LESSON_SERVER`, the AI button is hidden and the app works as before.
+
+## Test (free, uses a fake client)
+
+```bash
+server/.venv/bin/python -m pytest server -q
+```
+
+## Settings (environment variables)
+
+| Variable | Default | What it does |
+|---|---|---|
+| `LESSON_MODEL` | `claude-opus-5-5` | Claude model. A cheaper model is the owner's call. |
+| `LESSON_EFFORT` | `medium` | How much the model thinks (low, medium, high). |
+| `LESSON_DAILY_LIMIT` | `20` | Plans per device (IP address) per day. Repeated requests come from the cache and don't count. |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | unset | Turn on Supabase. Put them in `server/.env`. |
+| `LESSON_ALLOWED_ORIGIN` | `*` | Web origin allowed to call the server. Set it when hosted. |
+
+## What the server checks
+
+- The server sends Claude every skill for the subject within one grade of the student (up to 80), skills whose keywords match the topic first. Claude picks the one to three that fit. A subject and grade with no skills at all is refused before any API call.
+- If no skill fits the topic, Claude says so (`covered: false`) and the app gets "topic not covered" instead of an invented plan. The server remembers that answer in memory for 10 minutes, so asking again doesn't pay again, and skills Kyra adds are picked up soon after.
+- The curriculum block is marked for prompt caching. Once a band holds enough text to pass the API's minimum cacheable size, repeated requests for the same band read it from the cache at a lower price.
+- Health, safety and emotional topics get a referral (SUS/192, 190, CVV 188) and no plan.
+- Plans come back in a fixed JSON shape (structured output).
+- A plan that cites a curriculum code it wasn't given is rejected.
+- Step minutes are corrected to add up to the chosen time.
+- Each number answer is recomputed from its arithmetic expression. Wrong ones are dropped.
+- Server-side refusal fallbacks are on (`fallbacks: "default"`). If a safety check declines a request, the API retries it on a fallback model.
+- Every plan carries the label "Gerado por IA a partir da BNCC. Revise antes de usar." While `verified` is false, the app shows "texto ainda em revisão".
+- The app sends only topic, grade, minutes, audience and language. No names.
