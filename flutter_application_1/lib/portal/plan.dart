@@ -427,6 +427,13 @@ class _PlanMakerState extends State<PlanMaker> {
   }
 }
 
+/// The plan's name, as shown on the plan and the trail.
+String planTitle(BuildContext context, StudyPlan plan) => switch (plan.topic) {
+      PlanTopic.gaps => context.tr('Onde preciso de ajuda', 'Where I need help'),
+      PlanTopic.percentages => context.tr('Porcentagens', 'Percentages'),
+      PlanTopic.water => context.tr('Água e evaporação', 'Water and evaporation'),
+    };
+
 class PlanView extends StatelessWidget {
   const PlanView({super.key, required this.plan, this.saved = false});
   final StudyPlan plan;
@@ -436,11 +443,7 @@ class PlanView extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pal;
     final total = plan.sessions.fold(0, (a, s) => a + s.minutes);
-    final topic = switch (plan.topic) {
-      PlanTopic.gaps => context.tr('Onde preciso de ajuda', 'Where I need help'),
-      PlanTopic.percentages => context.tr('Porcentagens', 'Percentages'),
-      PlanTopic.water => context.tr('Água e evaporação', 'Water and evaporation'),
-    };
+    final topic = planTitle(context, plan);
     Widget session(int i, PlanSession s) {
       final done = saved && i < plan.done;
       return Container(

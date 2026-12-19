@@ -666,7 +666,7 @@ class CheckinResults extends StatelessWidget {
     } else {
       suggestion = context.tr('Sua trilha: ${topicName(context, focus)}',
           'Your trail: ${topicName(context, focus)}');
-      lesson = const MathRoadmap();
+      lesson = const MyTrail();
     }
 
     return PortalPage(
@@ -684,7 +684,7 @@ class CheckinResults extends StatelessWidget {
             primary: false,
             vertical: 11,
             onTap: () => pushPortal(
-                context, science ? const RoadmapsScreen() : const MathRoadmap())),
+                context, science ? const RoadmapsScreen() : const MyTrail())),
       ],
       children: [
         PageIntro(
