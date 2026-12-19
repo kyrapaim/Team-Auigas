@@ -1,14 +1,22 @@
 {
-  "_about": "Curriculum skills the lesson-plan server may cite. Each item must come from an official document. 'verified' stays false until Kyra checks the wording and the license against the official source (see docs/lesson_plan_ai_plan.md).",
+  "_about": "Pilot. Original Portuguese descriptions, not quotations. Year denotes the applicable EF resolution. See docs/curriculum_licensing.md before changing verified.",
   "items": [
     {
       "code": "EF06MA13",
       "source": "BNCC",
       "subject": "matematica",
       "grade": 6,
-      "text": "Resolver e elaborar problemas que envolvam porcentagens, com base na ideia de proporcionalidade, sem fazer uso da \"regra de três\", utilizando estratégias pessoais, cálculo mental e calculadora, em contextos de educação financeira, entre outros.",
-      "keywords": ["porcentagem", "porcentagens", "percentual", "desconto", "percentage", "percentages", "discount"],
-      "url": "https://basenacionalcomum.mec.gov.br/",
+      "text": "Crie uma situação de compra e descubra quanto vale uma parte do preço. Para achar 10%, divida o total em dez partes iguais. Compare o raciocínio com uma calculadora, sem montar uma regra de três.",
+      "keywords": [
+        "porcentagem",
+        "porcentagens",
+        "percentual",
+        "desconto",
+        "percentage",
+        "percentages",
+        "discount"
+      ],
+      "url": "https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf#page=303",
       "year": 2017,
       "verified": false
     },
@@ -17,9 +25,64 @@
       "source": "BNCC",
       "subject": "matematica",
       "grade": 7,
-      "text": "Resolver e elaborar problemas que envolvam porcentagens, como os que lidam com acréscimos e decréscimos simples, utilizando estratégias pessoais, cálculo mental e calculadora, no contexto de educação financeira, entre outros.",
-      "keywords": ["porcentagem", "porcentagens", "percentual", "desconto", "acréscimo", "aumento", "percentage", "percentages", "discount", "increase"],
-      "url": "https://basenacionalcomum.mec.gov.br/",
+      "text": "Invente uma oferta ou um reajuste de preço. Estime a mudança, calcule seu valor sobre o preço inicial e explique quando somar ou subtrair essa quantia.",
+      "keywords": [
+        "porcentagem",
+        "porcentagens",
+        "percentual",
+        "desconto",
+        "percentage",
+        "percentages",
+        "discount",
+        "acréscimo",
+        "aumento",
+        "increase"
+      ],
+      "url": "https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf#page=309",
+      "year": 2017,
+      "verified": false
+    },
+    {
+      "code": "EF08MA04",
+      "source": "BNCC",
+      "subject": "matematica",
+      "grade": 8,
+      "text": "Formule um desafio em que seja preciso descobrir uma parcela percentual de um total. Experimente uma planilha, explique a fórmula usada e confira se a resposta faz sentido.",
+      "keywords": [
+        "porcentagem",
+        "porcentagens",
+        "percentual",
+        "desconto",
+        "percentage",
+        "percentages",
+        "discount",
+        "planilha",
+        "cálculo"
+      ],
+      "url": "https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf#page=315",
+      "year": 2017,
+      "verified": false
+    },
+    {
+      "code": "EF09MA05",
+      "source": "BNCC",
+      "subject": "matematica",
+      "grade": 9,
+      "text": "Crie um exemplo com duas mudanças de preço. Recalcule a base a cada etapa e use uma planilha para descobrir a taxa única que produziria o mesmo resultado.",
+      "keywords": [
+        "porcentagem",
+        "porcentagens",
+        "percentual",
+        "desconto",
+        "percentage",
+        "percentages",
+        "discount",
+        "sucessivos",
+        "taxa",
+        "aumento",
+        "enem"
+      ],
+      "url": "https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf#page=319",
       "year": 2017,
       "verified": false
     }
