@@ -174,8 +174,8 @@ class ShareWithParent extends StatelessWidget {
           eyebrow: context.tr('MOSTRAR AO RESPONSÁVEL', 'SHARE WITH A PARENT'),
           title: context.tr('Mostre seu progresso', 'Show your progress'),
           subtitle: context.tr(
-              'No celular do responsável: Portal da família → Atualizar do celular da criança → escanear.',
-              'On your parent’s phone: Parent portal → Update from the child’s phone → scan.'),
+              'No celular do responsável: Portal da família → Atualizar do celular da criança → escanear ou colar o código.',
+              'On your parent’s phone: Parent portal → Update from the child’s phone → scan or paste the code.'),
         ),
         Center(
           child: Container(
@@ -240,8 +240,8 @@ class _UpdateFromChildState extends State<UpdateFromChild> {
     final s = readShareCode(raw);
     if (s == null) {
       setState(() => problem = context.tr(
-          'Esse não é um código do $brandName. Peça para a criança abrir “Mostrar ao responsável”.',
-          'That isn’t an $brandName code. Ask your child to open “Share with a parent”.'));
+          'Esse não é um código do $brandName. Peça para a criança abrir “Mostrar ao meu responsável”.',
+          'That isn’t an $brandName code. Ask your child to open “Share with my parent”.'));
       return;
     }
     done = true;
@@ -268,8 +268,8 @@ class _UpdateFromChildState extends State<UpdateFromChild> {
           eyebrow: context.tr('DO CELULAR DE ${kid.name.toUpperCase()}', 'FROM ${kid.name.toUpperCase()}’S PHONE'),
           title: context.tr('Atualizar o progresso', 'Update progress'),
           subtitle: context.tr(
-              'No celular de ${kid.name}: Portal do estudante → Mostrar ao responsável.',
-              'On ${kid.name}’s phone: Student portal → Share with a parent.'),
+              'No celular de ${kid.name}: Portal do estudante → Mostrar ao meu responsável.',
+              'On ${kid.name}’s phone: Student portal → Share with my parent.'),
         ),
         if (_canScan)
           camera

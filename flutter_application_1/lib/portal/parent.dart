@@ -241,8 +241,8 @@ List<Widget> _fromOwnPhone(BuildContext context, Kid kid, int index,
       Gap(6, [
         SectionTitle(context.tr('Do celular de ${kid.name}', 'From ${kid.name}’s own phone')),
         Text(
-            context.tr('Se ${kid.name} estuda no próprio celular, escaneie o código que aparece em “Mostrar ao responsável”.',
-                'If ${kid.name} studies on their own phone, scan the code from “Share with a parent”.'),
+            context.tr('Se ${kid.name} estuda no próprio celular, escaneie o código que aparece em “Mostrar ao meu responsável”.',
+                'If ${kid.name} studies on their own phone, scan the code from “Share with my parent”.'),
             style: ts(11, 15, md, p.muted)),
         update,
       ]),
